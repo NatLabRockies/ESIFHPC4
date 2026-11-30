@@ -1,32 +1,231 @@
-## Licensing
-LAMMPS is open-source software licensed under the GPLv3. 
+# LAMMPS benchmarks
 
-Description
------------
-This benchmark was generated using LAMMPS version 22-Jul-2025. The source code for this version is available from [https://github.com/lammps/lammps/releases/tag/stable_22Jul2025](https://github.com/lammps/lammps/releases/tag/stable_22Jul2025). Although we do not specify usage of a particular LAMMPS release, a recent version is preferred. 
+LAMMPS (Large-scale Atomic/Molecular Massively Parallel Simulator) is a molecular dynamics 
+(MD) simulation code for materials modeling. It is widely used on NLR’s HPC systems, making 
+its performance an important consideration for future machines. The force field determines 
+both the atomic interactions being modeled and the computational workload. This benchmark 
+suite includes two contrasting models: a Lennard-Jones (LJ) model with electrostatic and 
+bonded interactions, and a reactive ReaxFF model that allows chemical bonds to form and break.
 
-This benchmark performs short simulations of a 35% LiCl solution pre-equlibrated to 300 K and 1 atm with about 0.75 million atoms in a cubic cell, ~20 nm on a side. We supply a LAMMPS parameter file `data.begin.bz2`. This compressed file must be uncompressed before any test runs, for example using `bunzip2 data.begin.bz2`. It contains coordinates and velocities of the atoms.
+This suite contains two molecular dynamics benchmarks: an LJ/Coulomb electrolyte
+simulation and a reactive ReaxFF simulation. NLR reference results were generated
+with [LAMMPS 22-Jul-2025](https://github.com/lammps/lammps/releases/tag/stable_22Jul2025).
+Although we do not specify usage of a particular LAMMPS release, a recent version is 
+preferred and recommended for optimal performance.
 
-There are 3 benchmark sizes: small, medium, and large. The medium and large sizes are generated programatically via the LAMMPS `replicate` input flag in each respective input file, while the small benchmark uses the structure 'as-is' in the `data.begin` file. The medium size replicates data.begin into a 2x2x2 supercell and the large a 8x8x8. Each benchmark size is located in a separate directory with its own `lammps.in` file read by the `lmp` executable. 
+## Benchmarks
 
-For time performance benchmarks, only the medium and large benchmarks are required in the response. The small size is only provided for debugging/testing and optional responses. 
+**LJ:** A 35% LiCl solution pre-equilibrated to 300 K and 1 atm. The base system
+contains 744,000 atoms, including stored velocities, in an approximately 20 nm
+cubic cell. The timestep is 1 fs; default runs use 2500, 1500, and 100 steps for Small,
+Medium, and Large. Preparation decompresses and shares `data.begin.bz2`. Large
+is required for LJ performance reporting; Small and Medium are for testing or 
+optional reporting.
 
-The benchmarks' timestep is all 1 fs. Thermodynamic summary quantities, such as the total system energy, are evaluated every $N_t$ timesteps, where $N_t$ is specified by the thermo_print LAMMPS input tag. The total number of timesteps each benchmark runs for is $10 N_t$ so that the number of thermodynamic evaluations is consistent among all jobs. The total number of timesteps taken in each benchmark can thus be increased by increasing $N_t$. $N_t$ is the only value in the LAMMPS input files that can be modified by the Offeror. It cannot be decreased, and may only be increased if a longer trajectory would better showcase the Offeror's system/performance. $N_t$ was selected such that all benchmarks ran in under ~10 minutes on NLR's Kestrel machine using the fewest resources that can hold each benchmark in memory. 
+**ReaxFF:** A PETN crystal with a 58-atom tetragonal base cell, approximately
+9.5 x 9.5 x 7.0 Angstrom. The supplied `data.reax` and `ffield.reax` define the
+structure and interactions. All sizes run for 100 steps at 0.1 fs per step.
+This benchmark was adapted from the
+[OLCF-6 LAMMPS benchmark](https://www.olcf.ornl.gov/draft-olcf-6-technical-requirements/benchmarks/).
+Large is required for ReaxFF performance reporting; Small and Medium are for testing or 
+optional reporting.
 
-For the correctness validation part of the response, we only require 2 short medium benchmark runs, 1 for a Standard node and 1 for an Accelerated node. See the section below for further details and requirements. A directory with reference results and a validation script are provided in the `medium-validation` directory.
+## Common workflow and settings
 
-Sample Slurm scripts have also been provided for reference in `sample-slurm-scripts`. 
+See the [LJ README](LJ/README.md) and [ReaxFF README](ReaxFF/README.md) for detailed
+commands, parameter settings, and machine-specific examples. Run each benchmark's
+scripts from its own directory:
 
-How to Build
-------------
-Optional libraries or packages included in the LAMMPS distribution (*e.g.*, the Intel package) may be used for all tests in the reporting spreadsheet.
+1. Prepare cases with `1-prepare-scaling.py` (no jobs are submitted).
+2. Launch with your MPI launcher, or use `2-submit-series.py` for Slurm submission.
+3. Collect and validate completed runs with `3-collect-and-validate-results.py`.
 
-LAMMPS can be built by following the instructions at [https://lammps.sandia.gov/doc/Install.html](https://docs.lammps.org/Build.html). For systems with GPUs, a version should be built with the LAMMPS GPU or KOKKOS package. All benchmarks should be run using FP64 for baseline, ported, or optimized submissions. 
+Both inputs default to Large. Sizes are generated by replicating the base system
+N x N x N times; problem size is independent of the node or GPU count.
 
-How to Run  
----------- 
+|  Size  | LJ replicate | ReaxFF replicate |
+|:------:|:------------:|:----------------:|
+| Small  |      1       |        40        |
+| Medium |      2       |        80        |
+| Large  |      8       |       127        |
 
-The total number of timesteps taken in each benchmark can be increased by increasing $N_t$. $N_t$ is the only value in the LAMMPS input files that can be modified by the Offeror. It cannot be decreased, and may only be increased if a longer trajectory would better showcase the Offeror's system/performance. See the Description above for further details about $N_t$.
+Change the size label and its associated size parameters together. `nnodes`
+must match the nodes participating in the MPI run, not the number of GPUs or MPI
+tasks; tasks must be distributed evenly across nodes. MPI task counts and OpenMP
+threads may change. Slurm scripts are examples to adapt to the target machine;
+Slurm is not required. Full launch and processor-grid options are described in
+the individual READMEs.
+
+For LJ, `thermo_print` controls both the output interval and total steps
+(`10 * thermo_print`). It may be increased, but not decreased below the default
+for the selected size. ReaxFF's run length and output interval are fixed.
+
+Except for the changes explicitly permitted for each benchmark, input settings
+must not be modified or overridden through command-line flags (including `-var`).
+Structure and force-field files must remain unchanged.
+
+## Building and implementation changes
+
+See the [LAMMPS build instructions](https://docs.lammps.org/Build.html). The supplied
+GPU examples use Kokkos; threaded CPU examples use the OPENMP package.
+
+- **Baseline:** Use FP64. Compiler optimization flags, libraries, MPI task counts,
+  and runtime `OMP_NUM_THREADS` may change. Supply the build environment; other
+  changes must meet the general Baseline definition in the technical specifications.
+- **Ported:** Follow the corresponding technical specification.
+- **Optimized:** Source changes beyond those covered by Baseline/Ported may be made
+  and must be provided. Other precisions may be used if correctness is maintained.
+
+These permissions do not relax the input restrictions above.
+
+## Validation
+
+Molecular dynamics trajectories can diverge because small numerical differences 
+grow over time. Exact trajectory agreement across machines and MPI layouts is 
+therefore not required. Validation will thus be done within a numerical tolerance 
+for each benchmark. 
+
+Every reported run must pass its benchmark's `3-collect-and-validate-results.py`;
+no separate validation runs or matching-MPI reference runs are required.
+Validation checks the expected size, atom count, completed steps, finite thermo
+data, MPI/thread consistency, and normal completion. ReaxFF also checks for QEq
+convergence failures. Input and source compliance are assessed separately.
+
+Let u(t) = E(t)/V. The final energy density must lie within the reference band,
+and the largest sampled |u(t) - u(0)| over the **entire trajectory** must not exceed
+the change limit. The following bounds apply unchanged to all sizes, in
+kcal/mol/Angstrom^3:
+
+| Benchmark | Final energy-density reference | Final tolerance | Maximum change from initial |
+|:---------:|:------------------------------:|:---------------:|:---------------------------:|
+|    LJ     |           -1.236970            |      2e-5       |            2e-5             |
+|  ReaxFF   |           -9.082354            |      5e-4       |            5e-4             |
+
+Exact trajectories need not agree across MPI layouts or machines. In particular,
+ReaxFF's `velocity ... loop local` assigns velocities according to MPI ownership.
+The collection scripts print final energy density, maximum sampled change, and
+a PASS/FAIL result with failure reasons.
+
+## NLR reference results
+
+Reference CPU runs used dual-socket Intel Xeon Sapphire Rapids nodes with 96 MPI
+tasks per node. GPU runs used dual-socket AMD Genoa nodes with four NVIDIA H100
+SXM GPUs (80 GB each), Kokkos, and one MPI task per GPU. All reference runs used
+`OMP_NUM_THREADS=1`.
+
+### LJ
+#### CPU
+
+|  Size  | MPITasks | Nsteps | Loop(s) | %CPUusage | step/s |  s/step | Matom-step/s | Final_E/V | Max_dE/V |
+|:------:|:--------:|:------:|:-------:|:---------:|:------:|:-------:|:------------:|:---------:|:--------:|
+|  Small |    96    |  2500  |  97.393 |    94.1   | 25.669 | 0.03896 |    19.098    | -1.236973 | 3.75E-06 |
+|  Small |    192   |  2500  |  54.381 |    95.1   | 45.972 | 0.02175 |    34.203    | -1.236973 | 5.07E-06 |
+|  Small |    384   |  2500  |  49.935 |    97.7   | 50.065 | 0.01997 |    37.249    | -1.236972 | 6.39E-06 |
+|  Small |    768   |  2500  |  66.344 |    98.5   | 37.682 | 0.02654 |    28.036    | -1.236969 | 2.97E-06 |
+|  Small |   1152   |  2500  |  71.408 |    98.8   | 35.010 | 0.02856 |    26.047    | -1.236972 | 4.85E-06 |
+|  Small |   1536   |  2500  |  79.869 |    98.9   | 31.301 | 0.03195 |    23.288    | -1.236970 | 1.76E-06 |
+| Medium |    96    |  1500  | 468.404 |    95.9   |  3.202 | 0.31230 |    19.060    | -1.236970 | 2.52E-06 |
+| Medium |    192   |  1500  | 246.431 |    96.5   |  6.087 | 0.16428 |    36.229    | -1.236970 | 2.52E-06 |
+| Medium |    384   |  1500  | 131.146 |    96.9   | 11.438 | 0.08743 |    68.077    | -1.236970 | 2.52E-06 |
+| Medium |    768   |  1500  |  72.325 |    96.7   | 20.740 | 0.04822 |    123.443   | -1.236969 | 2.52E-06 |
+| Medium |   1152   |  1500  |  64.584 |    98.1   | 23.226 | 0.04306 |    138.239   | -1.236970 | 2.52E-06 |
+| Medium |   1536   |  1500  |  72.390 |    98.5   | 20.721 | 0.04826 |    123.332   | -1.236970 | 2.52E-06 |
+|  Large |    384   |   100  | 540.966 |    98.5   |  0.185 | 5.40541 |    70.416    | -1.236964 | 3.16E-06 |
+|  Large |    768   |   100  | 271.239 |    98.7   |  0.369 | 2.71003 |    140.440   | -1.236964 | 3.16E-06 |
+|  Large |   1152   |   100  | 182.835 |    98.7   |  0.547 | 1.82815 |    208.346   | -1.236964 | 3.16E-06 |
+|  Large |   1536   |   100  | 133.851 |    98.7   |  0.747 | 1.33869 |    284.590   | -1.236964 | 3.16E-06 |
+
+#### GPU
+
+|  Size  | MPITasks | Nsteps | Loop(s) | %CPUusage |  step/s |  s/step | Matom-step/s | Final_E/V | Max_dE/V |
+|:------:|:--------:|:------:|:-------:|:---------:|:-------:|:-------:|:------------:|:---------:|:--------:|
+|  Small |     1    |  2500  |  33.471 |    99.4   |  74.691 | 0.01339 |    55.570    | -1.236973 | 4.19E-06 |
+|  Small |     2    |  2500  |  21.537 |    98.8   | 116.078 | 0.00861 |    86.362    | -1.236972 | 3.20E-06 |
+|  Small |     4    |  2500  |  15.880 |    98.3   | 157.433 | 0.00635 |    117.130   | -1.236972 | 3.31E-06 |
+|  Small |     8    |  2500  |  13.763 |    98.2   | 181.649 | 0.00551 |    135.147   | -1.236970 | 2.31E-06 |
+|  Small |    16    |  2500  |  12.569 |    98.6   | 198.905 | 0.00503 |    147.986   | -1.236970 | 3.42E-06 |
+|  Small |    32    |  2500  |  12.812 |    99.2   | 195.131 | 0.00512 |    145.178   | -1.236971 | 3.64E-06 |
+|  Small |    48    |  2500  |  11.880 |    99.3   | 210.445 | 0.00475 |    156.571   | -1.236973 | 3.64E-06 |
+|  Small |    64    |  2500  |  12.085 |    99.3   | 206.873 | 0.00483 |    153.914   | -1.236973 | 4.08E-06 |
+| Medium |     1    |  1500  | 158.752 |    99.5   |  9.449  | 0.10583 |    56.239    | -1.236970 | 2.52E-06 |
+| Medium |     2    |  1500  |  82.020 |    99.1   |  18.288 | 0.05468 |    108.851   | -1.236970 | 2.52E-06 |
+| Medium |     4    |  1500  |  46.666 |    99.3   |  32.143 | 0.03111 |    191.318   | -1.236970 | 2.52E-06 |
+| Medium |     8    |  1500  |  42.872 |    99.2   |  34.988 | 0.02858 |    208.248   | -1.236970 | 2.52E-06 |
+| Medium |    16    |  1500  |  28.030 |    99.0   |  53.515 | 0.01869 |    318.518   | -1.236970 | 2.52E-06 |
+| Medium |    32    |  1500  |  18.756 |    98.8   |  79.973 | 0.01250 |    475.999   | -1.236970 | 2.52E-06 |
+| Medium |    48    |  1500  |  15.291 |    98.8   |  98.097 | 0.01019 |    583.872   | -1.236970 | 2.52E-06 |
+| Medium |    64    |  1500  |  12.753 |    98.6   | 117.623 | 0.00850 |    700.091   | -1.236969 | 2.52E-06 |
+|  Large |    32    |   100  |  52.667 |    98.4   |  1.899  | 0.52659 |    723.277   | -1.236964 | 3.16E-06 |
+|  Large |    48    |   100  |  39.276 |    99.0   |  2.546  | 0.39277 |    969.866   | -1.236964 | 3.16E-06 |
+|  Large |    64    |   100  |  30.711 |    99.4   |  3.256  | 0.30713 |     1240     | -1.236964 | 3.16E-06 |
+|  Large |    128   |   100  |  17.588 |    99.3   |  5.686  | 0.17587 |     2166     | -1.236964 | 3.16E-06 |
+
+
+### ReaxFF
+#### CPU
+
+|  Size  | MPITasks | Nsteps | Loop(s) | %CPUusage | step/s |  s/step | Matom-step/s | Final_E/V | Max_dE/V |
+|:------:|:--------:|:------:|:-------:|:---------:|:------:|:-------:|:------------:|:---------:|:--------:|
+|  Small |    96    |   100  | 293.408 |    99.5   |  0.341 | 2.93255 |     1.265    | -9.082496 | 1.43E-04 |
+|  Small |    192   |   100  | 154.196 |    99.5   |  0.649 | 1.54083 |     2.407    | -9.082497 | 1.43E-04 |
+|  Small |    384   |   100  |  81.497 |    99.4   |  1.227 | 0.81500 |     4.555    | -9.082496 | 1.42E-04 |
+|  Small |    768   |   100  |  49.869 |    99.4   |  2.005 | 0.49875 |     7.443    | -9.082495 | 1.41E-04 |
+|  Small |   1152   |   100  |  31.954 |    99.2   |  3.129 | 0.31959 |    11.617    | -9.082496 | 1.42E-04 |
+|  Small |   1536   |   100  |  25.382 |    99.4   |  3.940 | 0.25381 |    14.625    | -9.082496 | 1.42E-04 |
+| Medium |    768   |   100  | 297.216 |    99.5   |  0.336 | 2.97619 |     9.991    | -9.082496 | 1.42E-04 |
+| Medium |   1152   |   100  | 202.942 |    99.5   |  0.493 | 2.02840 |    14.633    | -9.082496 | 1.42E-04 |
+| Medium |   1536   |   100  | 185.401 |    99.5   |  0.539 | 1.85529 |    16.017    | -9.082496 | 1.42E-04 |
+|  Large |   2304   |   100  | 406.792 |    99.5   |  0.246 | 4.06504 |    29.206    | -9.082495 | 1.43E-04 |
+|  Large |   3072   |   100  | 372.446 |    99.5   |  0.268 | 3.73134 |    31.899    | -9.082495 | 1.43E-04 |
+|  Large |   4608   |   100  | 248.267 |    99.5   |  0.403 | 2.48139 |    47.854    | -9.082495 | 1.43E-04 |
+|  Large |   6144   |   100  | 192.752 |    99.5   |  0.519 | 1.92678 |    61.637    | -9.082495 | 1.43E-04 |
+
+#### GPU
+
+|  Size  | MPITasks | Nsteps | Loop(s) | %CPUusage | step/s |  s/step | Matom-step/s | Final_E/V | Max_dE/V |
+|:------:|:--------:|:------:|:-------:|:---------:|:------:|:-------:|:------------:|:---------:|:--------:|
+|  Small |     1    |   100  |  37.298 |    99.2   |  2.681 | 0.37300 |     9.952    | -9.082496 | 1.42E-04 |
+|  Small |     2    |   100  |  19.341 |    99.4   |  5.170 | 0.19342 |    19.192    | -9.082496 | 1.42E-04 |
+|  Small |     4    |   100  |  10.485 |    99.4   |  9.537 | 0.10485 |    35.402    | -9.082496 | 1.43E-04 |
+|  Small |     8    |   100  |  6.145  |    99.2   | 16.273 | 0.06145 |    60.405    | -9.082496 | 1.42E-04 |
+|  Small |    16    |   100  |  3.864  |    98.9   | 25.881 | 0.03864 |    96.069    | -9.082495 | 1.41E-04 |
+|  Small |    32    |   100  |  2.623  |    98.8   | 38.124 | 0.02623 |    141.518   | -9.082496 | 1.43E-04 |
+|  Small |    48    |   100  |  2.295  |    98.9   | 43.580 | 0.02295 |    161.768   | -9.082496 | 1.42E-04 |
+|  Small |    64    |   100  |  2.009  |    98.8   | 49.776 | 0.02009 |    184.768   | -9.082496 | 1.42E-04 |
+| Medium |     8    |   100  |  38.601 |    99.4   |  2.591 | 0.38595 |    76.931    | -9.082496 | 1.42E-04 |
+| Medium |    16    |   100  |  20.598 |    99.4   |  4.855 | 0.20597 |    144.170   | -9.082496 | 1.42E-04 |
+| Medium |    32    |   100  |  11.143 |    99.4   |  8.974 | 0.11143 |    266.489   | -9.082496 | 1.42E-04 |
+| Medium |    48    |   100  |  7.993  |    99.3   | 12.511 | 0.07993 |    371.529   | -9.082496 | 1.42E-04 |
+| Medium |    64    |   100  |  6.411  |    99.2   | 15.598 | 0.06411 |    463.197   | -9.082496 | 1.42E-04 |
+|  Large |    32    |   100  |  39.092 |    99.5   |  2.558 | 0.39093 |    303.912   | -9.082495 | 1.43E-04 |
+|  Large |    48    |   100  |  26.975 |    99.4   |  3.707 | 0.26976 |    440.428   | -9.082495 | 1.43E-04 |
+|  Large |    64    |   100  |  20.765 |    99.4   |  4.816 | 0.20764 |    572.148   | -9.082495 | 1.43E-04 |
+|  Large |    128   |   100  |  11.559 |    99.4   |  8.652 | 0.11558 |     1028     | -9.082495 | 1.43E-04 |
+
+
+## Reporting Results
+### Spreadsheet response
+For the Spreadsheet response, Offeror 'Test' (as denoted by the Offeror 'Run Type' column) results should include the number of time steps the job takes (Nsteps), the final Loop Time (LoopTime(s)), the % CPU usage (%CPUusage), the Performance in timesteps/s (Performance(timesteps/s)), and the Performance in s/timestep (Performance(s/timestep); calculated as simply the inverse of Performance in timestep/s). The loop time can be found from the LAMMPS output file after the lsat timestep from the line starting with "Loop time". The Performance values can be found from the LAMMPS output file after the Loop Time line from the line starting with "Performance:". The % CPU usage values can be found from the LAMMPS output file after the Performance summary line from the line containing "CPU use". The hardware configuration (i.e. the number of elements from each pool of computational resources) and category of response (Baseline [as-is], Ported, Optimized) needed to achieve the estimated timings must also be provided (Node Class, Code, Benchmark Size, Number of Nodes, Number of Devices (if applicable), and Number of MPI Tasks). Example LAMMPS output file lines with these data are provided below:
+
+`Loop time of 105.823 on 96 procs for 2500 steps with 744000 atoms`
+
+`Performance: 2.041 ns/day, 11.758 hours/ns, 23.624 timesteps/s, 17.576 Matom-step/s`
+
+`93.8% CPU use with 96 MPI tasks x 1 OpenMP threads`
+
+In this case, MPI tasks is 96, number-of-steps is 2500, % CPU usage is 93.8, the loop time is 105.823 seconds, the speed is 23.624 timesteps/s, and the performance is 1/23.624 = 0.0423 s/timestep. For convenience, we have provided a collection script that facilitates reporting by reading in a list of LAMMPS output file paths and printing a summary table:
+
+`3-collect-and-validate-results.py lammps_output_file_1.out lammps_output_file_2.out ...`
+
+All NLR results for each benchmark can be collected via the helper script `<BENCHMARK_DIR>/NLR-results/summarize-NLR-results.sh`.
+
+For 'Projection' results on future hardware, the Offeror should enter any relevant hardware values relevant to reporting performance (e.g., node counts and/or number of devices), along with the Performance(timesteps/s) and Performance(s/timestep) columns. The projected LoopTime(s) (i.e., including I/O time) and %CPUusage values for these benchmarks are optional to return by the Offeror.
+
+### File response
+For the File response, LAMMPS output logs containing the standard LAMMPS output, timestep logs, and final timing reports for any jobs in the reporting sheet should be included. Additionally, include all the build environment, source, and make files used to build on the target platform, input files and run scripts. 
+
+### Runs requested
+Below is a summary list of the minimum set of requested runs:
 
 ### Medium benchmark scaling series
 The medium benchmark targets message-rate-bound performance
@@ -40,84 +239,10 @@ The medium benchmark targets message-rate-bound performance
 ### Large benchmark scaling series
 The large benchmark is intended to test multi-node performance
 #### CPU-only Submissions
-- N, 2N, and 4N node scaling series, where N may be chosen by the offeror (though can simply be N=1)
+- N, 1.5N, and 2N node scaling series, where N may be chosen by the offeror (though can simply be N=1)
 - Baseline submissions should use MPI ranks such that the total number of cores used is at least 75% of the physical cores per node, with no OpenMP parallelization (i.e., `OMP_NUM_THREADS=1`). Optional optimized submissions may use any number of MPI ranks and/or OpenMP threads.
 #### Accelerated Submissions
-- N, 2N, and 4N node scaling series, where N may be chosen by the offeror (though can simply be N=1)
+- N, 1.5N, and 2N node scaling series, where N may be chosen by the offeror (though can simply be N=1)
 - Baseline submissions should use all devices per node. Optional optimized submissions may use any number of devices per node.
 
-
-How to Validate
----------------
-Molecular dynamics simulations involve solving coupled partial differential equations and are thus Lyapunov unstable. As such, exact numerical reproducibility is challenging and not practical. Differences among systems can be reduced however by running using the same number of processors. In recognition of this, we are requesting validation only on two specific runs specifically targeted at validation. The performance results from these validation runs are not to be entered into the reporting sheet. The two runs should both use the `medium-validation/lammps.in`, with 64 MPI ranks, and `OMP_NUM_THREADS=1`. One should be run on a Standard node and one should be run on an Accelerated node. Sample Slurm scripts are provided in `medium-validation` directory. 
-
-A script named `validate.py` is provided to validate system temperature and total energy data from the output of each of these runs against those obtained by NLR. The Offeror should run this script with the first argument as the path to the output file of a validation run, and the second argument the path to the provided directory `NLR_results` containing reference data. The general usage when running the script from the `medium-validation` directory is:
-
-`./validate.py your_lammps_output_file_name.out NLR-results/lammps.out`
-
-This script will print the temperature and energy for the reference NLR results and Offeror's validation run after 100 timesteps. These values should be approximately 300 and -8.9e+07, respectively. The next line gives the relative error between the NLR reference output provided by NLR in `medium-validation/NLR-results/lammps.out`) and the output from the test run. Reasonable relative deviations are less than 10<sup>-4</sup> for temperature and 10<sup>-5</sup> for energy. The validation script prints either "Run validated successfully" or "Run was NOT validated", depending on whether deviations are less than or greater than these thresholds, respectively.
-
-Reporting Results
------------------
-For the Spreadsheet response, the target performance numbers are "s/timestep" (the inverse of "timesteps/s") as reported in the LAMMPS standard output stream. In addition to these values, the MPItasks, total number of steps that have been run, Loop time (s), and % CPU Usage must be included as well. Example logfile output looks like:
-
-`Loop time of 105.823 on 96 procs for 2500 steps with 744000 atoms`
-
-`Performance: 2.041 ns/day, 11.758 hours/ns, 23.624 timesteps/s, 17.576 Matom-step/s`
-
-`93.8% CPU use with 96 MPI tasks x 1 OpenMP threads`
-
-In this case, the MPI tasks is 96, number-of-steps is 2500, % CPU usage is 93.8, the loop time is 105.823 seconds, the speed is 23.624 timesteps/s, and the performance is 1/23.624 = 0.0423 s/timestep.
-
-For convenience, we have provided a collection script that facilitates reporting by reading in a list of LAMMPS output file paths and printing a summary table:
-
-`./collect-perf-results.py file1.out file2.out ...`
-
-All NLR results can be collected via the helper script `summarize_nlr_results.sh`.
-
-A summary of NLR's standard node results is shown below. These results were generated using dual socket Intel Xeon Sapphire Rapids CPU nodes with 96 MPI tasks per node and `OMP_NUM_THREADS=1`.
-
-| Benchmark | NumberOfNodes | MPItasks | Nsteps | LoopTime(s) | %CPUusage | Performance(timesteps/s) | Performance(s/timestep) |
-|:---------:|:-------------:|:--------:|:------:|:-----------:|:---------:|:------------------------:|:-----------------------:|
-|   Small   |       1       |    96    |  2500  |   105.823   |    93.8   |          23.624          |          0.0423         |
-|   Small   |       2       |    192   |  2500  |    59.086   |    95.3   |          42.311          |          0.0236         |
-|   Small   |       4       |    384   |  2500  |    81.790   |    98.2   |          30.566          |          0.0327         |
-|   Medium  |       1       |    96    |  1500  |   512.447   |    96.0   |           2.927          |          0.3416         |
-|   Medium  |       2       |    192   |  1500  |   266.000   |    97.4   |           5.639          |          0.1773         |
-|   Medium  |       4       |    384   |  1500  |   137.532   |    97.8   |          10.907          |          0.0917         |
-|   Large   |       4       |    384   |   100  |   578.232   |    98.6   |           0.173          |          5.7803         |
-|   Large   |       8       |    768   |   100  |   307.673   |    98.8   |           0.325          |          3.0769         |
-
-A summary of NLR's accelerated node results is shown below. These results were generated using dual socket nodes with AMD Genoa CPU and four NVIDIA H100 SXM GPUs with 80 GB memory using 32 MPI tasks per node and all GPUs on each node and `OMP_NUM_THREADS=1`.
-
-| Benchmark | NumberOfGPUs | MPItasks | Nsteps | LoopTime(s) | %CPUusage | Performance(timesteps/s) | Performance(s/timestep) |
-|:---------:|:------------:|:--------:|:------:|:-----------:|:---------:|:------------------------:|:-----------------------:|
-|   Small   |       4      |    32    |  2500  |    41.609   |    90.1   |          60.084          |          0.0166         |
-|   Small   |       8      |    64    |  2500  |    27.442   |    92.5   |          91.101          |          0.0110         |
-|   Medium  |       4      |    32    |  1500  |   123.490   |    86.4   |          12.147          |          0.0823         |
-|   Medium  |       8      |    64    |  1500  |    68.617   |    89.5   |          21.861          |          0.0457         |
-|   Medium  |      16      |    128   |  1500  |    43.620   |    92.6   |          34.387          |          0.0291         |
-|   Medium  |      32      |    256   |  1500  |    26.965   |    94.3   |          55.628          |          0.0180         |
-|   Large   |      32      |    256   |   100  |    77.151   |    96.9   |           1.296          |          0.7716         |
-|   Large   |      48      |    384   |   100  |    52.242   |    96.3   |           1.914          |          0.5225         |
-|   Large   |      64      |    512   |   100  |    41.950   |    96.0   |           2.384          |          0.4195         |
-
-## What Must be Returned
-LAMMPS output logs containing the standard LAMMPS output, timestep logs, and final timing reports for any jobs in the reporting sheet (both for validation and new hardware performance testing) should be included in the File Response. As part of the file response, include all the build environment, source, and make files used to build on the target platform, input files and run scripts. 
-
-Benchmark 'Test' (in the Offeror Run Type column) results returned by the Offeror should include in the reporting spreadsheet the number of time steps the job takes (Nsteps), the final Loop Time (LoopTime(s)), the % CPU usage (%CPUusage), the Performance in timesteps/s (Performance(timesteps/s)), and the Performance in s/timestep (Performance(s/timestep); calculated as simply the inverse of Performance in timestep/s). The loop time can be found from the LAMMPS output file after the lsat timestep from the line starting with "Loop time". The Performance values can be found from the LAMMPS output file after the Loop Time line from the line starting with "Performance:". The % CPU usage values can be found from the LAMMPS output file after the Performance summary line from the line containing "CPU use". The hardware configuration (i.e. the number of elements from each pool of computational resources) and category of response (Baseline [as-is], Ported, Optimized) needed to achieve the estimated timings must also be provided (Node Class, Code, Benchmark Size, Number of Nodes, Number of Devices (if applicable), and Number of MPI Tasks).
-
-Below is a summary list of the minimum set of requested runs:
-
-For Validation:
-* Medium benchmark single run, standard nodes
-* Medium benchmark single run, accelerated nodes
-
-For Performance:
-* Medium benchmark scaling series, standard nodes
-* Medium benchmark scaling series, accelerated nodes
-* Large benchmark scaling series, standard nodes
-* Large benchmark scaling series, accelerated nodes
-
-For 'Projection' results on future hardware, the Offeror should enter any relevant hardware values relevant to reporting performance (e.g., node counts and/or number of devices), along with the Performance(timesteps/s) and Performance(s/timestep) columns. The projected LoopTime(s) (i.e., including I/O time) and %CPUusage values for these benchmarks are optional to return by the Offeror. 
 
