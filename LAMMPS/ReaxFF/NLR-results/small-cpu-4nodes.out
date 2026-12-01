@@ -1,0 +1,202 @@
+LAMMPS (22 Jul 2025 - Update 3)
+  using 1 OpenMP thread(s) per MPI task
+# ----------------------------------------------------------------------
+# ReaxFF benchmark: PETN crystal
+# This benchmark was derived from the OLCF-6 LAMMPS benchmark:
+# https://www.olcf.ornl.gov/draft-olcf-6-technical-requirements/benchmarks/
+#
+# Allowed input changes: size_label and size_replicate together, and nnodes.
+# Do not modify other input settings, data.reax, or ffield.reax.
+# Manual example (from a run directory; supply your site's MPI launcher):
+#   lmp -in input.in -var size_label medium -var size_replicate 80 -var nnodes 2
+# ----------------------------------------------------------------------
+
+# User parameters. size_label is descriptive; change the paired value too.
+# Size        size_label   size_replicate   Atoms
+# Small       small             40          3712000
+# Medium      medium            80         29696000
+# Large       large            127        118806214
+# nnodes = nodes participating in this MPI run, not GPUs or MPI tasks.
+# This value does not request resources. Use the actual node count and spread
+# MPI tasks evenly across those nodes. Generated run.sh checks Slurm node counts;
+# with other launchers, supply/verify this count yourself.
+
+variable        size_label index large
+variable        size_replicate index 127
+variable        nnodes index 1
+
+# ----------------------------------------------------------------------
+# MPI decomposition
+# ----------------------------------------------------------------------
+
+# Total MPI ranks in this LAMMPS run
+variable        nranks equal extract_setting(world_size)
+
+# Number of MPI tasks used per node
+variable        ranks_per_node equal v_nranks/${nnodes}
+variable        ranks_per_node equal v_nranks/4
+
+# Check that MPI ranks divide evenly among nodes
+variable        rank_remainder equal v_nranks%${nnodes}
+variable        rank_remainder equal v_nranks%4
+
+if "$(v_rank_remainder) != 0" then     "print 'ERROR: MPI ranks ($(v_nranks:%.0f)) are not evenly divisible by NNODES (${nnodes})'"     "quit"
+
+print "Benchmark size_label     = ${size_label}"
+Benchmark size_label     = small
+print "Benchmark size_replicate = ${size_replicate}"
+Benchmark size_replicate = 40
+print "MPI ranks                = $(v_nranks:%.0f)"
+MPI ranks                = 384
+print "Nodes                    = ${nnodes}"
+Nodes                    = 4
+print "MPI tasks per node       = $(v_ranks_per_node:%.0f)"
+MPI tasks per node       = 96
+
+# Let LAMMPS select the global and within-node spatial grids
+processors * * * grid twolevel $(v_ranks_per_node:%.0f) * * *
+processors * * * grid twolevel 96 * * *
+
+# ----------------------------------------------------------------------
+# System
+# ----------------------------------------------------------------------
+
+variable        nsteps index 100
+
+units           real
+atom_style      charge
+
+read_data       data.reax
+Reading data file ...
+  orthogonal box = (0 0 0) to (9.491065 9.491065 6.99123)
+  8 by 8 by 6 MPI processor grid
+  8 by 4 by 3 core grid within node
+  reading atoms ...
+  58 atoms
+  read_data CPU = 0.040 seconds
+
+# The benchmark size is independent of processor/GPU count.
+replicate       ${size_replicate} ${size_replicate} ${size_replicate} bbox
+replicate       40 ${size_replicate} ${size_replicate} bbox
+replicate       40 40 ${size_replicate} bbox
+replicate       40 40 40 bbox
+Replication is creating a 40x40x40 = 64000 times larger system...
+  orthogonal box = (0 0 0) to (379.6426 379.6426 279.6492)
+  8 by 8 by 6 MPI processor grid
+  8 by 4 by 3 core grid within node
+  bounding box image = (0 0 0) to (1 1 1)
+  bounding box extra memory = 0.01 MB
+  average # of replicas added to proc = 318.88 out of 64000 (0.50%)
+  3712000 atoms
+  replicate CPU = 0.008 seconds
+
+velocity        all create 300.0 9999 loop local
+
+# ----------------------------------------------------------------------
+# ReaxFF
+# ----------------------------------------------------------------------
+
+pair_style      reaxff NULL
+pair_coeff      * * ffield.reax C H O N
+WARNING: Changed valency_val to valency_boc for X (src/REAXFF/reaxff_ffield.cpp:300)
+
+timestep        0.1
+
+fix             1 all nve
+
+if "$(is_active(package,omp))" then     "print 'Using OMP package'"     "fix 2 all qeq/reax 1 0.0 10.0 1.0e-6 reaxff dual" else     "fix 2 all qeq/reax 1 0.0 10.0 1.0e-6 reaxff"
+fix 2 all qeq/reax 1 0.0 10.0 1.0e-6 reaxff
+
+thermo          10
+thermo_style    custom step temp ke pe pxx pyy pzz etotal
+
+run             ${nsteps}
+run             100
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Your simulation uses code contributions which should be cited:
+
+- pair reaxff command: doi:10.1016/j.parco.2011.08.005
+
+@Article{Aktulga12,
+ author = {H. M. Aktulga and J. C. Fogarty and S. A. Pandit and A. Y. Grama},
+ title = {Parallel Reactive Molecular Dynamics: {N}umerical Methods and Algorithmic Techniques},
+ journal = {Parallel Computing},
+ year =    2012,
+ volume =  38,
+ number =  {4--5},
+ pages =   {245--259}
+}
+
+- fix qeq/reaxff command: doi:10.1016/j.parco.2011.08.005
+
+@Article{Aktulga12,
+ author = {H. M. Aktulga and J. C. Fogarty and S. A. Pandit and A. Y. Grama},
+ title = {Parallel Reactive Molecular Dynamics: {N}umerical Methods and Algorithmic Techniques},
+ journal = {Parallel Computing},
+ year =    2012,
+ volume =  38,
+ pages =   {245--259}
+}
+
+CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE-CITE
+
+Neighbor list info ...
+  update: every = 1 steps, delay = 0 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 12
+  ghost atom cutoff = 12
+  binsize = 6, bins = 64 64 47
+  2 neighbor lists, perpetual/occasional/extra = 2 0 0
+  (1) pair reaxff, perpetual
+      attributes: half, newton off, ghost
+      pair build: half/bin/ghost/newtoff
+      stencil: full/ghost/bin/3d
+      bin: standard
+  (2) fix qeq/reax, perpetual, copy from (1)
+      attributes: half, newton off
+      pair build: copy
+      stencil: none
+      bin: none
+Per MPI rank memory allocation (min/avg/max) = 597.4 | 598.2 | 599.3 Mbytes
+   Step          Temp          KinEng         PotEng          Pxx            Pyy            Pzz           TotEng    
+         0   300            3319429.2     -3.6938752e+08  22813.266     -29373.816      6302.8195     -3.6606809e+08
+        10   298.58769      3303802.2     -3.693714e+08   21836.751     -24356.024      7661.6177     -3.660676e+08 
+        20   294.50891      3258671.6     -3.6932629e+08  18242.691     -11538.727      10628.277     -3.6606761e+08
+        30   288.80851      3195598       -3.6926353e+08  11981.817      3990.0392      13210.269     -3.6606793e+08
+        40   282.43202      3125043.7     -3.6919353e+08  4021.2092      17115.891      13931.335     -3.6606848e+08
+        50   274.73841      3039915.6     -3.6910924e+08 -3920.5906      24854.355      12451.603     -3.6606932e+08
+        60   265.48875      2937570.3     -3.69008e+08   -9373.0025      27141.682      9821.6848     -3.6607043e+08
+        70   258.45487      2859742.1     -3.6893139e+08 -11202.126      24532.079      6793.2539     -3.6607165e+08
+        80   259.7628       2874214.1     -3.6894693e+08 -9861.9107      17123.217      3533.9167     -3.6607272e+08
+        90   269.8607       2985944.9     -3.6905943e+08 -6412.4733      5581.1558      377.35622     -3.6607349e+08
+       100   280.85771      3107624.3     -3.6918145e+08 -1896.5651     -7832.7428     -1864.1321     -3.6607383e+08
+Loop time of 81.4974 on 384 procs for 100 steps with 3712000 atoms
+
+Performance: 0.011 ns/day, 2263.818 hours/ns, 1.227 timesteps/s, 4.555 Matom-step/s
+99.4% CPU use with 384 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 52.234     | 57.062     | 59.511     |  26.4 | 70.02
+Neigh   | 0          | 0          | 0          |   0.0 |  0.00
+Comm    | 0.10927    | 2.3309     | 7.3958     | 137.2 |  2.86
+Output  | 0.0019463  | 0.032791   | 0.12782    |  17.3 |  0.04
+Modify  | 21.792     | 21.806     | 21.821     |   0.1 | 26.76
+Other   |            | 0.2664     |            |       |  0.33
+
+Nlocal:        9666.67 ave        9700 max        9625 min
+Histogram: 128 0 0 0 0 0 128 0 0 128
+Nghost:          23426 ave       23569 max       23321 min
+Histogram: 128 0 128 0 0 0 0 0 0 128
+Neighs:    4.06648e+06 ave 4.07964e+06 max 4.04997e+06 min
+Histogram: 128 0 0 0 0 0 128 0 0 128
+
+Total # of neighbors = 1.561527e+09
+Ave neighs/atom = 420.67
+Neighbor list builds = 0
+Dangerous builds = 0
+
+Total wall time: 0:01:23
