@@ -5,7 +5,7 @@
 - The Vienna Ab initio Simulation Package (VASP) is a computational program for atomic-scale materials modeling from first principles. It employs plane wave basis sets, making it particularly well suited for simulating periodic materials systems. 
 - VASP is one of the most if not the most widely used software packages on our current HPC system, making its performance optimization a priority.
 - *Benchmark 1* represents a typical high-accuracy hybrid-functional calculation using the HSE exchange–correlation functional. The workload consists of a single `INCAR` and no longer includes the previous multi-stage GGA→HSE→GW sequence. VASP should be built appropriately for the standard or accelerated hardware, and the `vasp_std` executable should be used for this benchmark.
-- *Benchmark 2* represents a typical surface catalysis study, featuring a large unit cell with k-point sampling restricted to the Gamma point. It employs a single model chemistry (DFT with a GGA functional), and strong scaling with respect to MPI rank count is of primary interest. VASP should be built appropriately for the target hardware, and the `vasp_gam` executable should be used for this benchmark.
+- *Benchmark 2* represents a typical surface catalysis study, featuring a large unit cell with k-point sampling restricted to the Gamma point. It employs a single model chemistry (DFT with a GGA functional). VASP should be built appropriately for the target hardware, and the `vasp_gam` executable should be used for this benchmark.
 
 ## Licensing Requirements
 
@@ -37,7 +37,7 @@ We have included a sample Slurm submission script `job.slurm` for each benchmark
 
 The benchmarks should be run with the Linux `time` command as illustrated in the sample submission scripts. The "real" time reported from this command is the time that must be reported.
 
-The benchmark results must be validated against the results supplied in the `NLR-results` folder, see validation section below. 
+The benchmark results must be validated against the results supplied in the `NLR-results` folder. See validation section below. 
 
 ## Run Definitions and Requirements
 
@@ -52,7 +52,7 @@ The benchmark results must be validated against the results supplied in the `NLR
 * Required: Results must be reported for accelerated nodes and standard nodes.
 
 ### Node counts
-* Required: For each of the above, report results on the smallest possible hardware configuration (e.g., one compute node or one device) and 2x this configuration. If possible, we are also interested in 4x this configuration.
+* Required: For each of the above, report results on a given set of hardware resources, e.g. 1 GPU or 1 node, and 2x this set of resources. The amount of resources chosen can be chosen to achieve optimal results. If possible, we are also interested in 4x this set of resources.
 
 ### OpenMP usage
 * Required: For each of the above, always report performance without OpenMP. 
