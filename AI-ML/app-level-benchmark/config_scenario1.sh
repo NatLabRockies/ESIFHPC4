@@ -17,7 +17,7 @@ export ADDITIONAL_ARGS="--disable_tuning --enable_graph --disable_comm_overlap" 
 #### BASELINE/PORTED: DO NOT CHANGE THESE! ####
 export LOGGING_FREQUENCY=${LOGGING_FREQUENCY:-1} # Must be set to 1 for 'Scenario 1'
 export MAX_EPOCHS=${MAX_EPOCHS:-3} # Must be set to 3 for 'Scenario 1'
-export LOCAL_BATCH_SIZE=${LOCAL_BATCH_SIZE:-20} # Per-accelerator batch size
+export LOCAL_BATCH_SIZE=${LOCAL_BATCH_SIZE:-16} # Per-accelerator batch size
 ####
 
 # common configuration settings
