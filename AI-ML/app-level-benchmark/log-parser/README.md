@@ -14,18 +14,18 @@ Run `python log-parser/parse-mllog.py --help` for more information.
 
 ### Scenario 1 example
 
-This parses a Scenario 1 baseline submission into the parsed-outputs folder:
+This parses a Scenario 1 "as-is" submission into the parsed-outputs folder:
 
 ```
-python parse-mllog.py --logfile scen1-example.log --output_folder test-scen --scenario 1 --submission_type baseline
+python parse-mllog.py --logfile scen1-example.log --output_folder test-scen --scenario 1 --submission_type as-is
 ```
 
 ### Scenario 2 example
 
-This parses a Scenario 2 baseline submission into the parsed-outputs folder:
+This parses a Scenario 2 "as-is" submission into the parsed-outputs folder:
 
 ```
-python parse-mllog.py --logfile scen2-example.log --output_folder test-scen --scenario 2 --submission_type baseline
+python parse-mllog.py --logfile scen2-example.log --output_folder test-scen --scenario 2 --submission_type as-is
 ```
 
 ### Workflow
