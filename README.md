@@ -2,7 +2,7 @@
 
 Contains benchmarks to be run for NLR's ESIF-HPC-4 procurement.
 
-The purpose of this draft release is so that we can make our RFP benchmarking plans transparent to all vendors ahead of the RFP. Our hope is that this early draft release will give vendors additional time to work with our team on the benchmarks, especially as we have a few "in-house" codes represented in the suite that may be unfamiliar to vendors.
+The purpose of this draft release is so that we can make our benchmarking plans transparent to all vendors ahead of the RFP release. Our hope is that this early draft release will give vendors additional time to work with our team on the benchmarks, especially as we have a few "in-house" codes represented in the suite that may be unfamiliar to vendors.
 
 This early draft release does not represent or guarantee any final form of the suite.
 
@@ -10,41 +10,41 @@ Important Notes:
 - This is an in-progress draft release.
 	- Different benchmarks in the suite are at various states of "in-progress"
 	- Most benchmarks do not have finalized inputs or run requirements
- - Please see the [Planned Changes](#planned-changes) section of this README for changes that we are planning to make/are in development, but have not yet integrated into this repo.
-- Benchmarks are divided into "Class A" and "Class B". 
-	- "Class A" - Benchmarks that will be included in the figure of merit
-	- "Class B" - Benchmarks that will not be included in the figure of merit, but that are intended to demonstrate and baseline the functionality, scalability, and software readiness of specific workloads or system features. In some cases, a performance level on-par with the reference system may be required.
+- Please see the [Planned Changes](#planned-changes) section of this README for changes that we are planning to make/are in development, but have not yet integrated into this repo.
 - The official version of the benchmark suite will be provided with the RFP.
 - Until the official release, we may add or subtract benchmarks, change run requirements, etc.
 
+## Benchmark classifications and general information
+
+- Application-level benchmarks are divided into "Class A" and "Class B". 
+	- "Class A" - Benchmarks for which one input configuration will be included in the benchmarking throughput metric, and should be returned as part of the RFP Benchmark Response.
+	- "Class B" - Class B benchmarks are not included in the benchmarking throughput metric and are intended to ensure baseline functionality and software readiness of specific workloads on the offered machine. The functionality of Class B benchmarks must be demonstrated during system acceptance. Benchmark results for Class B benchmarks may be optionally returned as part of the RFP Benchmark Response.
+ - In the case that only “Accelerated” nodes are offered: CPU-only results do not need to be returned for any application benchmark that can execute “as-is” on accelerated hardware. For benchmarks for which “as-is” benchmark configurations do not support acceleration (WRF, Sienna; however, see note on Class A vs Class B above), these benchmarks should be executed on the CPU cores of the accelerated nodes. Microbenchmarks with requested “CPU-only” configurations should also be executed on the CPU cores of the accelerated nodes.
+ - In the case that both CPU-only and accelerated nodes are offered (including via co-scheduled logical partitioning): CPU results must be returned for the VASP and LAMMPS application benchmarks. Accelerated results must be returned for VASP, LAMMPS, and DeepCAM. All microbenchmarks must have results returned for both CPU and accelerated nodes, and CPU configurations need not be executed on the CPU cores of the accelerated nodes. Class B benchmarks may be optionally provided as part of the benchmark response, with a preference towards results shown on accelerated hardware when possible (BerkeleyGW, Kynema-SGF) and on CPU otherwise (Sienna, WRF).
+
 **"Class A" Applications:**
-| Application | Standard | Accelerated | Optimized | Baseline |
-|:-----------:|:--------:|:-----------:|:---------:|:-----:|
-| [VASP](https://github.com/NREL/ESIFHPC4/tree/main/VASP)        | Yes      | Yes         | Optional  | Yes   |
-| [MLPerf-DeepCAM](https://github.com/NREL/ESIFHPC4/tree/main/AI-ML/app-level-benchmark)| Optional      | Yes         | Optional  | Yes   |
-| [LAMMPS](https://github.com/NREL/ESIFHPC4/tree/main/LAMMPS)      | Yes      | Yes         | Optional  | Yes   |
+
+- [VASP](https://github.com/NREL/ESIFHPC4/tree/main/VASP)
+- [MLPerf-DeepCAM](https://github.com/NREL/ESIFHPC4/tree/main/AI-ML/app-level-benchmark)
+- [LAMMPS](https://github.com/NREL/ESIFHPC4/tree/main/LAMMPS)
 
 
 **"Class B" Applications:**
-| Application | Standard | Accelerated | Optimized | Baseline |
-|:-----------:|:--------:|:-----------:|:---------:|:-----:|
-| [Sienna](https://github.com/NREL/ESIFHPC4/tree/main/Sienna-Ops)      | Yes      | No          | No        | Yes   |
-| [Kynema-SGF](https://github.com/NREL/ESIFHPC4/tree/main/Kynema-SGF)    | Optional      | Yes         | Optional  | Yes   |
-| [BerkeleyGW](https://github.com/NREL/ESIFHPC4/tree/main/BerkeleyGW)  | Optional      | Yes         | Optional        | Yes   |
-| [WRF](https://github.com/NREL/ESIFHPC4/tree/main/WRF)         | Yes      | No        | Optional  | Yes   |
 
-Please note that while specific benchmark READMEs may include instructions and reference results for both CPU-only and accelerated hardware, for all Class B applications, results are requested from only one of CPU-only *or* accelerated hardware, as designated in the above table. Results from the non-requested hardware type may be optionally provided.
+- [Sienna](https://github.com/NREL/ESIFHPC4/tree/main/Sienna-Ops)
+- [Kynema-SGF](https://github.com/NREL/ESIFHPC4/tree/main/Kynema-SGF)
+- [BerkeleyGW](https://github.com/NREL/ESIFHPC4/tree/main/BerkeleyGW)
+- [WRF](https://github.com/NREL/ESIFHPC4/tree/main/WRF)
 
 **Microbenchmarks:**
-| Application | Standard | Accelerated | Optimized | Baseline |
-|:-----------:|:--------:|:-----------:|:---------:|:-----:|
-| [OSU](https://github.com/NREL/ESIFHPC4/tree/main/OSU)         | Yes      | Yes          | Optional  | Yes   |
-| [HPL](https://github.com/NREL/ESIFHPC4/tree/main/HPL)         | Yes      | Yes         | Optional  | Yes   |
-| [Stream](https://github.com/NREL/ESIFHPC4/tree/main/stream)      | Yes      | Yes         | Optional  | Yes   |
-| [IOR](https://github.com/NREL/ESIFHPC4/tree/main/IOR)         | Yes      | No          | Optional  | Yes   |
-| [mdtest](https://github.com/NREL/ESIFHPC4/tree/main/mdtest)      | Yes      | No          | Optional  | Yes   |
-| [GPU-GPU collective](https://github.com/NREL/ESIFHPC4/tree/main/AI-ML/microbenchmark)| No | Yes         | Optional  | Yes   |
-| FIO*         | Yes      | No          | Optional  | Yes   |
+
+- [OSU](https://github.com/NREL/ESIFHPC4/tree/main/OSU)
+- [HPL](https://github.com/NREL/ESIFHPC4/tree/main/HPL)
+- [Stream](https://github.com/NREL/ESIFHPC4/tree/main/stream)
+- [IOR](https://github.com/NREL/ESIFHPC4/tree/main/IOR)
+- [mdtest](https://github.com/NREL/ESIFHPC4/tree/main/mdtest)
+- [GPU-GPU collective](https://github.com/NREL/ESIFHPC4/tree/main/AI-ML/microbenchmark)
+- FIO*
 
 \* benchmark still in early development; not yet in repo.
 
@@ -60,11 +60,15 @@ We have established the following draft definitions for baseline, ported, and op
 ## Planned Changes
 We have planned/upcoming changes to the suite that have not yet been integrated but are currently in development. We list any major not-yet-integrated changes here. Please note that this list is subject to change, and we make no guarantee that these changes are reflected in the finalized benchmark suite.
 
-- None at this time
+- A ReaxFF input set will be added to the LAMMPS benchmark.
 
 ## Changelog
 
-### Oct 19, 2016
+### Dec 8, 2026
+- Updated Class A/Class B application definitions.
+- Changed benchmark tables to benchmark lists.
+
+### Oct 19, 2026
 
 - Minor changes to Kynema-SGF, BerkeleyGW, and WRF to clarify run rules and results.
 
