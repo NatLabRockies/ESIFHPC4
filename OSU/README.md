@@ -20,7 +20,7 @@ Example scripts for both standard and accelerated hardwares are provided in the 
 
 ## Run Definitions and Requirements
 
-The tables below detail the required tests. The OSU micro-benchmarks are required to be run from the minimum possible message size to a message size of 65536kb (65mb) in the default 2<sup>n</sup> increments. Each micro-benchmark should be run a minimum of 5 times each and the mean of these results reported. If improved performance is found for a test that uses a different ranking scheme than specified as below, this may be reported under an "optimized" category submission. 
+The tables below detail the required tests. The OSU micro-benchmarks are required to be run from the minimum possible message size to a message size of 67108864 bytes (64mb) in the default 2<sup>n</sup> increments. Each micro-benchmark should be run a minimum of 5 times, and the mean of these results reported. The number of iterations (option -i) can be chosen/changed for each benchmark as necessary, but should seek to stress performance.  If improved performance is found for a test that uses a different ranking scheme than specified as below, this may be reported under an "optimized" category submission. 
 
 ### Standard Run Requirements
 
@@ -34,7 +34,7 @@ The tables below detail the required tests. The OSU micro-benchmarks are require
 
 ### Accelerated Run Requirements
 
-A successful run of the OSU Micro-benchmarks on accelerator enabled hardware is defined as a run of the following two tests (alltoall, osu-mbw-mr) executed as a device-to-device test.
+A successful run of the OSU Micro-benchmarks on accelerator enabled hardware is defined as a run of the following three tests (alltoall, osu-mbw-mr, osu_bibw) executed as a device-to-device test.
 
 | Test          | Description                    | Nodes Used | Ranks Used        |
 |---------------|--------------------------------|------------|-------------------|
