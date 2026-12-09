@@ -1,0 +1,167 @@
+LAMMPS (22 Jul 2025 - Update 3)
+  using 1 OpenMP thread(s) per MPI task
+# ----------------------------------------------------------------------
+# LJ/Coulomb benchmark: user parameters (default: Large)
+# Edit these defaults or override them with LAMMPS -var arguments.
+# From a prepared run directory, for example:
+#   lmp -in input.in -var size_label medium -var replicate 2 -var thermo_print 150
+# ----------------------------------------------------------------------
+# Size     replicate   thermo_print   Total steps
+# Small        1            250            2500
+# Medium       2            150            1500
+# Large        8             10             100
+#
+# size_label:   descriptive label only; does not select the parameters below.
+# replicate:    copies of the base system in EACH of x, y, and z.
+# nnodes:       participating node count, for reporting; does not request nodes.
+# thermo_print: timestep interval between thermo outputs. Also controls run
+#               length: total_step = thermo_print * 10 (as in the original inputs).
+variable        size_label index large
+variable        replicate index 8
+variable        thermo_print index 10
+variable        nnodes index 1
+
+variable        run_name string "${size_label} NLR LAMMPS benchmark"
+medium NLR LAMMPS benchmark
+print           "--- Starting run: ${run_name} ---"
+--- Starting run: medium NLR LAMMPS benchmark ---
+variable        total_step equal ${thermo_print}*10
+variable        total_step equal 150*10
+
+print           "Benchmark size_label     = ${size_label}"
+Benchmark size_label     = medium
+print           "Benchmark size_replicate = ${replicate}"
+Benchmark size_replicate = 2
+print           "Benchmark thermo_print   = ${thermo_print}"
+Benchmark thermo_print   = 150
+print           "Nodes                    = ${nnodes}"
+Nodes                    = 2
+
+# ----------------------------------------------------------------------
+# Simulation settings
+# ----------------------------------------------------------------------
+units		real
+boundary	p p p
+neighbor        2.0 bin
+neigh_modify    delay 10 every 1
+atom_style	full
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  harmonic
+pair_style      lj/cut/coul/long 10.0
+pair_modify     mix arithmetic
+kspace_style    pppm 1e-4
+read_data       ../lammps-data/data.begin
+Reading data file ...
+  orthogonal box = (0.049808341 0.049808341 0.049808341) to (208.65137 208.65137 208.65137)
+  6 by 4 by 8 MPI processor grid
+  reading atoms ...
+  744000 atoms
+  reading velocities ...
+  744000 velocities
+  scanning bonds ...
+  2 = max bonds/atom
+  orthogonal box = (0.049808341 0.049808341 0.049808341) to (208.65137 208.65137 208.65137)
+  6 by 4 by 8 MPI processor grid
+  reading bonds ...
+  648000 bonds
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        0        0       
+  special bond factors coul:  0        0        0       
+     2 = max # of 1-2 neighbors
+     2 = max # of 1-3 neighbors
+     4 = max # of 1-4 neighbors
+     2 = max # of special neighbors
+  special bonds CPU = 0.044 seconds
+  read_data CPU = 5.317 seconds
+replicate       ${replicate} ${replicate} ${replicate}
+replicate       2 ${replicate} ${replicate}
+replicate       2 2 ${replicate}
+replicate       2 2 2
+Replication is creating a 2x2x2 = 8 times larger system...
+  orthogonal box = (0.049808341 0.049808341 0.049808341) to (417.25293 417.25293 417.25293)
+  6 by 4 by 8 MPI processor grid
+  5952000 atoms
+  5184000 bonds
+Finding 1-2 1-3 1-4 neighbors ...
+  special bond factors lj:    0        0        0       
+  special bond factors coul:  0        0        0       
+     2 = max # of 1-2 neighbors
+     2 = max # of 1-3 neighbors
+     4 = max # of 1-4 neighbors
+     2 = max # of special neighbors
+  special bonds CPU = 0.053 seconds
+  replicate CPU = 0.607 seconds
+fix             microcanonical all nve
+timestep	1
+thermo          ${thermo_print}
+thermo          150
+thermo_style    custom step temp ke pe pxx pyy pzz etotal
+thermo_modify   flush yes
+run             ${total_step}
+run             1500
+PPPM initialization ...
+  using 12-bit tables for long-range coulomb
+  G vector (1/distance) = 0.26392422
+  grid = 216 216 216
+  stencil order = 5
+  estimated absolute RMS force accuracy = 0.034660511
+  estimated relative force accuracy = 0.0001043791
+  using double precision FFTW3
+  3d grid and FFT values/proc = 89182 54432
+Generated 6 of 6 mixed pair_coeff terms from arithmetic mixing rule
+Neighbor list info ...
+  update: every = 1 steps, delay = 10 steps, check = yes
+  max neighbors/atom: 2000, page size: 100000
+  master list distance cutoff = 12
+  ghost atom cutoff = 12
+  binsize = 6, bins = 70 70 70
+  1 neighbor lists, perpetual/occasional/extra = 1 0 0
+  (1) pair lj/cut/coul/long, perpetual
+      attributes: half, newton on
+      pair build: half/bin/newton
+      stencil: half/bin/3d
+      bin: standard
+Per MPI rank memory allocation (min/avg/max) = 79.22 | 79.73 | 80.56 Mbytes
+   Step          Temp          KinEng         PotEng          Pxx            Pyy            Pzz           TotEng    
+         0   299.89378      5320649.1     -95146540       17.461214     -1.1137323      104.20046     -89825891     
+       150   299.90536      5320854.5     -95146678       1.7466754     -33.881722      50.077161     -89825824     
+       300   300.08141      5323977.9     -95149971       4.5834278      94.178492      27.556511     -89825993     
+       450   299.73382      5317811       -95143686      -53.57196       22.794554     -86.09427      -89825875     
+       600   299.8581       5320016       -95146090      -69.320107      12.212063      37.885502     -89826074     
+       750   299.34032      5310829.6     -95136725      -25.699384     -3.6965757     -9.9282376     -89825896     
+       900   299.78329      5318688.7     -95144707      -16.00499      -113.22397     -58.114839     -89826018     
+      1050   300.02109      5322907.7     -95148788       45.505042      28.309907      28.223039     -89825881     
+      1200   300.17569      5325650.6     -95151572      -38.448279      19.446899      97.969788     -89825921     
+      1350   300.38318      5329331.8     -95155191      -48.973235      30.641465      66.897142     -89825859     
+      1500   299.93664      5321409.4     -95147349      -32.110513     -14.437057     -11.152092     -89825940     
+Loop time of 246.431 on 192 procs for 1500 steps with 5952000 atoms
+
+Performance: 0.526 ns/day, 45.635 hours/ns, 6.087 timesteps/s, 36.229 Matom-step/s
+96.5% CPU use with 192 MPI tasks x 1 OpenMP threads
+
+MPI task timing breakdown:
+Section |  min time  |  avg time  |  max time  |%varavg| %total
+---------------------------------------------------------------
+Pair    | 145.15     | 150.14     | 153.82     |  14.0 | 60.93
+Bond    | 0.59004    | 0.73641    | 0.93722    |   7.8 |  0.30
+Kspace  | 60.61      | 64.314     | 69.685     |  22.3 | 26.10
+Neigh   | 22.37      | 22.418     | 22.509     |   0.7 |  9.10
+Comm    | 5.7208     | 6.0218     | 6.4159     |   6.0 |  2.44
+Output  | 0.0055508  | 0.00771    | 0.014976   |   1.2 |  0.00
+Modify  | 0.96668    | 1.444      | 1.6305     |  14.8 |  0.59
+Other   |            | 1.345      |            |       |  0.55
+
+Nlocal:          31000 ave       31165 max       30791 min
+Histogram: 8 0 13 17 36 31 40 26 13 8
+Nghost:        43887.1 ave       44126 max       43579 min
+Histogram: 7 2 1 12 51 50 27 14 19 9
+Neighs:    9.18335e+06 ave 9.31357e+06 max 9.01534e+06 min
+Histogram: 4 3 7 34 31 29 23 33 20 8
+
+Total # of neighbors = 1.7632031e+09
+Ave neighs/atom = 296.23708
+Ave special neighs/atom = 1.7419355
+Neighbor list builds = 113
+Dangerous builds = 0
+Total wall time: 0:04:13
