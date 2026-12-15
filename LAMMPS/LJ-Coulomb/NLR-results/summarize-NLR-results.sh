@@ -5,10 +5,10 @@ shopt -s nullglob
 status=0
 printed=0
 for mode in cpu gpu; do
-    logs=(small-${mode}-*/lammps.out medium-${mode}-*/lammps.out large-${mode}-*/lammps.out)
+    logs=(medium-${mode}-*.out large-${mode}-*.out)
     if (( ${#logs[@]} )); then
         printed=1
-        python3 3-collect-and-validate-results.py "${logs[@]}" || status=1
+        python3 ../collect-and-validate-results.py "${logs[@]}" || status=1
     fi
 done
 if (( ! printed )); then printf '\n'; fi
