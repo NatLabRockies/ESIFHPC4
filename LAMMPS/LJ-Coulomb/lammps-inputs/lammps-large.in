@@ -1,0 +1,68 @@
+# ----------------------------------------------------------------------
+# LJ/Coulomb benchmark: user parameters
+# Edit these defaults or override them with LAMMPS -var arguments if allowed.
+# From a prepared run directory, for example:
+#   lmp -in lammps-large.in 
+# ----------------------------------------------------------------------
+# Size     replicate   thermo_print   Total steps
+# Small        1            250            2500
+# Medium       2            150            1500
+# Large        8             10             100
+#
+# size_label:   size label
+# size_replicate:    copies of the base system in EACH of x, y, and z.
+# thermo_print: timestep interval between thermo outputs. Also controls run
+#               length: total_steps = thermo_print * 10 (as in the original inputs).
+
+# ----------------------------------------------------------------------
+# Benchmark size 
+# ----------------------------------------------------------------------
+
+# Change this variable to switch size settings automatically
+# options: small, medium, large
+variable size_label index large
+
+
+if "${size_label} == small" then &
+    "variable size_replicate equal 1" &
+    "variable thermo_print equal 250" &
+elif "${size_label} == medium" &
+    "variable size_replicate equal 2" &
+    "variable thermo_print equal 150" &
+elif "${size_label} == large" &
+    "variable size_replicate equal 8" &
+    "variable thermo_print equal 10" 
+
+variable        total_steps equal v_thermo_print*10
+variable        nranks equal extract_setting(world_size)
+
+print "Benchmark size_label     = ${size_label}"
+print "Benchmark size_replicate = ${size_replicate}"
+print "Benchmark thermo_print   = ${thermo_print}"
+print "MPI ranks                = $(v_nranks:%.0f)"
+
+# ----------------------------------------------------------------------
+# System and force field
+# ----------------------------------------------------------------------
+
+units		real
+boundary	p p p
+atom_style      full
+neighbor        2.0 bin
+neigh_modify    delay 10 every 1
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  harmonic
+pair_style      lj/cut/coul/long 10.0
+pair_modify     mix arithmetic
+kspace_style    pppm 1e-4
+
+read_data       ../lammps-data/data.begin
+replicate       ${size_replicate} ${size_replicate} ${size_replicate}
+
+fix             microcanonical all nve
+timestep	1
+thermo          ${thermo_print}
+thermo_style    custom step temp ke pe pxx pyy pzz etotal
+thermo_modify   flush yes
+run             ${total_steps}
