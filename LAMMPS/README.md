@@ -236,9 +236,8 @@ final timing reports for any jobs in the reporting sheet should be included. Add
 all the build environment, source, and make files used to build on the target platform, input files and run scripts. 
 
 ### Runs requested
-Below is a summary list of the minimum set of requested runs:
+Below is a summary list of the minimum set of requested runs for large benchmark scaling series:
 
-### Large benchmark scaling series
 #### CPU-only Submissions
 - N, 1.5N, and 2N node scaling series, where N may be chosen by the offeror (though can simply be N=1)
 - Baseline submissions should use MPI ranks such that the total number of cores used is at least 
