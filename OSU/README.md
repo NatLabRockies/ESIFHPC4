@@ -20,27 +20,27 @@ Example scripts for both standard and accelerated hardwares are provided in the 
 
 ## Run Definitions and Requirements
 
-The tables below detail the required tests. The OSU micro-benchmarks are required to be run from the minimum possible message size to a message size of 67108864 bytes (64mb) in the default 2<sup>n</sup> increments. Each micro-benchmark should be run a minimum of 5 times, and the mean of these results reported. The number of iterations (option -i) can be chosen/changed for each benchmark as necessary, but should seek to stress performance.  If improved performance is found for a test that uses a different ranking scheme than specified as below, this may be reported under an "optimized" category submission. 
+The tables below detail the required tests. The OSU micro-benchmarks are required to be run from the minimum possible message size to a message size of 67108864 bytes (64mb) in the default 2<sup>n</sup> increments. Each micro-benchmark should be run a minimum of 5 times, and the mean of these results reported. The number of iterations (option -i) can be chosen/changed for each benchmark as necessary, but should not be decreased below the minimum number of iterations listed below. Choosing a higher number of iterations is encouraged to generate a deeper set of results from which to average the benchmarks. If improved performance is found for a test that uses a different ranking scheme than specified as below, this may be reported under an "optimized" category submission. 
 
 ### Standard Run Requirements
 
-| Test          | Description                    | Nodes Used | Ranks Used          |
-|---------------|--------------------------------|------------|---------------------|
-| osu_latency   | Latency (PingPong)             | 2          | 1 Per Node          |
-| osu_mbw_mr    | Multi-Bandwidth & Message Rate | 2          | At Least 80% Available Cores Per Node |
-| osu_allreduce | All-Reduce MPI Operations      | All        | At Least 80% Available Cores Per Node |
-| osu_alltoall  | All-To-All MPI Operations      | All        | 1 Per NIC            |
-| osu_bibw      | Bidirectional Bandwidth Transfer - CPU       | 1          | 2                    |
+| Test          | Description                    | Nodes Used | Ranks Used          | Minimum Number of Iterations |
+|---------------|--------------------------------|------------|---------------------|---|
+| osu_latency   | Latency (PingPong)             | 2          | 1 Per Node          | 5000 |
+| osu_mbw_mr    | Multi-Bandwidth & Message Rate | 2          | At Least 80% Available Cores Per Node | 100 |
+| osu_allreduce | All-Reduce MPI Operations      | All        | At Least 80% Available Cores Per Node | 500 | 
+| osu_alltoall  | All-To-All MPI Operations      | All        | 1 Per NIC            | 100 |
+| osu_bibw      | Bidirectional Bandwidth Transfer - CPU       | 1          | 2                    | 5000 | 
 
 ### Accelerated Run Requirements
 
 A successful run of the OSU Micro-benchmarks on accelerator enabled hardware is defined as a run of the following three tests (alltoall, osu-mbw-mr, osu_bibw) executed as a device-to-device test.
 
-| Test          | Description                    | Nodes Used | Ranks Used        |
-|---------------|--------------------------------|------------|-------------------|
-| osu_mbw_mr    | Multi-Bandwidth & Message Rate | 2          | 1 Per Accelerator |
-| osu_alltoall  | All-To-All MPI Operations      | All        | 1 Per Accelerator |
-| osu_bibw      | Bandwidth Transfer - Accelerator| 1          | 1 Accelerator    |
+| Test          | Description                    | Nodes Used | Ranks Used        | Minimum Number of Iterations |
+|---------------|--------------------------------|------------|-------------------|---|
+| osu_mbw_mr    | Multi-Bandwidth & Message Rate | 2          | 1 Per Accelerator | 200 |
+| osu_alltoall  | All-To-All MPI Operations      | All        | 1 Per Accelerator | 100 |
+| osu_bibw      | Bandwidth Transfer - Accelerator| 1          | 1 Accelerator    | 1000 | 
 
 
 
