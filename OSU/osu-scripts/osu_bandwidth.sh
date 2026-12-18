@@ -1,26 +1,30 @@
 #!/bin/bash
-#SBATCH -N 1
-#SBATCH --job-name=osu-pt2pt-bandwidth
-#SBATCH --ntasks-per-node=2
-#SBATCH --mem=0
-#SBATCH --exclusive
-#SBATCH --output=osu-bandwidth/osu-bandwidth_%a.out
-#SBATCH --time=00:20:00
+#SBATCH --job-name="osu-bw"
+#SBATCH --nodes=2
+#SBATCH --ntasks=2
+#SBATCH --ntasks-per-node=1
+#SBATCH --time=06:00:00
+#SBATCH --output=osu-bw/osu-bw-results_%a.out
 #SBATCH --array=1-5
+#SBATCH --exclusive
+#SBATCH --mem=0
+
 
 ### Script is written to be submitted to a slurm job scheduler, basic parameters are filled in
 ### Script can be modified to fit other job schedulers as necessary
-### We repeat this test 8 times 
-### The purpose of this test is to measure memory bandwidth transfer between CPUs on host device
 
-nodes=1
-PPN=2
-MSG=65536
-TYPE=mpi_float
+ml cpe-stack
+ml PrgEnv-cray
 
-let RANKS=($nodes * $PPN)
+nodes=2
+PPN=1
+MSG=67108864
+TYPE=mpi_char
+
+RANKS=$((nodes * PPN))
+
 
 for k in `seq 8`
 do
-srun  -N $nodes -n $RANKS --ntasks-per-node=$PPN ./osu_bibw -i 5000
+srun -N $nodes -n $RANKS --ntasks-per-node=$PPN  --cpu-bind=map_cpu:1 ./osu_bw -m 1:$MSG -i 5000 -T $TYPE
 done

@@ -22,6 +22,8 @@ cd osu-micro-benchmarks-7.5-1
 
 ### Configures Microbenchmark Installation - installs into 'osu-microbenchmarks-install' directory in parent directory
 ### We configure using mpicc from MPICH
+ml cpe-stack
+ml PrgEnv-cray
 
 ./configure \
  --prefix=$PWD/../osu-microbenchmarks-install \
