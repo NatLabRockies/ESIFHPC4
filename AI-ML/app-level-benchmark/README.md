@@ -1,8 +1,8 @@
-# AI-ML: "Scientific AI" Workload
+# DeepCAM: "Scientific Deep Learning" Workload
 
 ## Purpose and Description
 
-The purpose of this benchmark is to capture a 'typical scientific AI' workload performed by researchers at NLR, in which image segmentation tasks are common for various scientific purposes. As such, we employ a [DeepCAM model training benchmark based on the implementation from MLCommons](https://github.com/mlcommons/hpc_results_v3.0), which segments long-term weather data from a large number of relatively small files. Since NLR's current flagship HPC system, Kestrel, uses [NVIDIA accelerator hardware](https://www.nlr.gov/hpc/kestrel-system-configuration), note that our reference implementation is adapted from the NVIDIA submission to [MLCommons HPC Results v3.0](https://github.com/mlcommons/hpc_results_v3.0/tree/main/NVIDIA/benchmarks/deepcam/implementations/pytorch). Although the ESIF-HPC-4 benchmark for DeepCAM is inspired by MLCommons, note that we distinguish our specific run rules from those required by MLPerf submissions as detailed below. **This benchmark is not subject to the requirement of committing any code changes upstream that the Offeror may implement for an [*optimized* submission](#optimized-submissions) as specified in Section 6.i.ii of the ESIF-HPC-4 General Benchmark Instructions**. *Optimized* submissions of DeepCAM are still required to include the code changes for internal ESIF-HPC-4 team review.
+The purpose of this benchmark is to capture a data-heavy deep learning workload that has similar computational bottlenecks faced by researchers at NLR. As such, we employ a [DeepCAM model training benchmark based on the implementation from MLCommons](https://github.com/mlcommons/hpc_results_v3.0), which segments images representing long-term weather data from a large number of relatively small files. Since NLR's current flagship HPC system, Kestrel, uses [NVIDIA accelerator hardware](https://www.nlr.gov/hpc/kestrel-system-configuration), note that our reference implementation is adapted from the NVIDIA submission to [MLCommons HPC Results v3.0](https://github.com/mlcommons/hpc_results_v3.0/tree/main/NVIDIA/benchmarks/deepcam/implementations/pytorch). Although the ESIF-HPC-4 benchmark for DeepCAM is inspired by MLCommons, we distinguish our specific run rules from those required by MLPerf submissions as detailed below. **This benchmark is not subject to the requirement of committing any code changes upstream that the Offeror may implement for an [*optimized* submission](#optimized-submissions) as specified in Section 6.i.ii of the ESIF-HPC-4 General Benchmark Instructions**. *Optimized* submissions of DeepCAM are still required to include the code changes for internal ESIF-HPC-4 team review.
 
 ## How to build
 
@@ -68,7 +68,7 @@ There are three types of submissions possible for this benchmark: *as-is*, *port
 The ESIF-HPC-4 DeepCAM benchmark encompasses **two** types of scenarios:
 
 - **Scenario 1.** The *local* (i.e., per-device) batch size is fixed to `16`. In this scenario, the reported metric is the average time required per training step over 3 epochs. "Weak scaling" is intended to be measured in this scenario; this test should span *N*, *4N*, and *8N* nodes (in which *N* may equal 1) accordingly. We ask for 3 replicates to be run for each node size on the test system, for a total of 9 runs. Model convergence is **not** required in Scenario 1. This scenario requires enabling verbose, per-step logging via the environment variable `LOGGING_FREQUENCY` - see [below](#as-is-scenario-1).
-- **Scenario 2.** The *global* batch size is fixed to `128`, with no specific requirement on the local batch size accordingly. In this scenario, the reported metric is the time required to reach an evaluation accuracy of 82%. This test should span *M*, *2M*, and *4M* nodes (in which *M* may equal 1; *N* and *M* may vary between Scenario 1 and Scenario 2). We ask for 3 replicates for each size of run on the test system, for a total of 9 runs. **Results from Scenario 2 are what will be considered as part of the overall throughput metric.**
+- **Scenario 2.** The *global* batch size is fixed to `256`, with no specific requirement on the local batch size accordingly. In this scenario, the reported metric is the time required to reach an evaluation accuracy of 82%. [Relevant hyperparameters](#common-training-variables) are fixed to ensure convergence at this global batch size (generally within 9 epochs). This test should span *M* and *2M* nodes (in which *M* may equal 1; *N* and *M* may vary between Scenario 1 and Scenario 2). We ask for 3 replicates for each size of run on the test system, for a total of 6 runs. **Results from Scenario 2 are what will be considered as part of the overall throughput metric.**
 
 **Summary of tests**
 
@@ -79,9 +79,8 @@ The ESIF-HPC-4 DeepCAM benchmark encompasses **two** types of scenarios:
 | 1        | *8N*            | 3                    |
 | 2        | *M*             | 3                    |
 | 2        | *2M*            | 3                    |
-| 2        | *4M*            | 3                    |
 
-For convenience, we provide configuration file templates for Scenario 1 ([`config_scenario1.sh`](./config_scenario1.sh)) and Scenario 2 ([`config_scenario2.sh`](./config_scenario2.sh)). Environment variables that are either allowed to be freely changed or are required to be fixed for a [as-is submission](#as-is-submissions) are grouped accordingly in each file.
+For convenience, we provide configuration file templates for Scenario 1 ([`config_scenario1.sh`](./config_scenario1.sh)) and Scenario 2 ([`config_scenario2.sh`](./config_scenario2.sh)). Environment variables that are either allowed to be freely changed or are required to be fixed for an [*as-is* submission](#as-is-submissions) are grouped accordingly in each file.
 
 To run the DeepCAM benchmark, modify the provided [`run_and_time_kestrel.sh`](./run_and_time_kestrel.sh) script and the appropriate config file based on the guidance below. Lines under `# Load DeepCAM environment` will need to be modified to reflect the offeror's specific DeepCAM environment setup. Further, note that the appropriate config file will have to be sourced based on the scenario intended to be run. Note that this script assumes access to a Slurm scheduler and is launched as a job via **sbatch -N <number_of_nodes> [submit_kestrel.sh](./submit_kestrel.sh)**. *If an alternative job scheduler is instead preferred, offerors are welcome to modify the launcher line `srun --overlap -u -N ${SLURM_NNODES} -n ${SLURM_NTASKS} -c ${SLURM_CPUS_PER_TASK} --cpu_bind=cores --gres=gpu:${SLURM_GPUS_ON_NODE}` as needed.*
 
@@ -97,10 +96,12 @@ The following environment variables set in [`config_scenario1.sh`](./config_scen
 
 | Variable           | Description                              | Default Kestrel value  |
 | :--                | :--                                      | :--                    |
-| `STAGE_DIR_PREFIX` | Path to data staging directory           | Stages input data to this directory (e.g., one on a faster filesystem or local node NVMe). If this variable is not set, then data staging does not occur (default). It is **strongly** recommended that this variable is set. |
-| `WIREUP_METHOD`    | Method for distributed process communication | Options are 'nccl-slurm' (default), 'nccl-openmpi', 'nccl-file', 'mpi', or 'dummy' |
-| `DGXNGPU`          | Number of accelerators per node          | `4`                    |
-| `MAX_THREADS`      | Number of data loading threads per node  | `4`                    |
+| `STAGE_DIR_PREFIX` | Stages input training data to this directory (e.g., one on a faster filesystem or local node NVMe). If this variable is not set, then data staging does not occur (default). It is **strongly** recommended that this variable is set. | `/tmp/scratch/$SLURM_JOB_ID` (local NVMe) |
+| `WIREUP_METHOD`    | Method for distributed process communication. Options are 'nccl-slurm' (default), 'nccl-openmpi', 'nccl-file', 'mpi', or 'dummy'. | `nccl-slurm` |
+| `DGXNGPU`          | Number of accelerators per node.         | `4`                    |
+| `MAX_THREADS`      | Number of data loading threads per node. | `4`                    |
+| `USE_MMAP`         | Whether to enable (`1`) or disable (`0`) the use of `mmap` to map `.npy` files into virtual memory during training. Optimal when staging training data to DRAM via `STAGE_DIR_PREFIX` (e.g., `/dev/shm`). | `0` |
+| `USE_ODIRECT`      | Whether to enable (`1`) or disable (`0`) the use of `O_DIRECT` to bypass the kernel page cache when reading `.npy` files into virtual memory during training. Optimal when staging training data to node-local NVMe drives via `STAGE_DIR_PREFIX`. | `0` |
 | `ADDITIONAL_ARGS`  | Additional DeepCAM arguments. Arguments other than the defaults cannot be added, but they can be removed as desired. | `--disable_tuning --enable_graph --disable_comm_overlap` |
 
 
@@ -118,11 +119,13 @@ The following environment variables set in [`config_scenario2.sh`](./config_scen
 
 | Variable           | Description                              | Default Kestrel value  |
 | :--                | :--                                      | :--                    |
-| `STAGE_DIR_PREFIX` | Path to data staging directory           | Stages input data to this directory (e.g., one on a faster filesystem or local node SSD). If this variable is not set, then data staging does not occur (default). It is **strongly** recommended that this variable is set. |
-| `WIREUP_METHOD`    | Method for distributed process communication | Options are 'nccl-slurm' (default), 'nccl-openmpi', 'nccl-file', 'mpi', or 'dummy' |
+| `STAGE_DIR_PREFIX` | Stages input training data to this directory (e.g., one on a faster filesystem or local node NVMe). If this variable is not set, then data staging does not occur (default). It is **strongly** recommended that this variable is set. | `/tmp/scratch/$SLURM_JOB_ID` (local NVMe) |
+| `USE_MMAP`         | Whether to enable (`1`) or disable (`0`) the use of `mmap` to map `.npy` files into virtual memory during training. Optimal when staging training data to DRAM via `STAGE_DIR_PREFIX`. | `0` |
+| `USE_ODIRECT`      | Whether to enable (`1`) or disable (`0`) the use of `O_DIRECT` to bypass the kernel page cache when reading `.npy` files into virtual memory during training. Optimal when staging training data to node-local NVMe drives via `STAGE_DIR_PREFIX`. | `0` |
+| `WIREUP_METHOD`    | Method for distributed process communication. Options are 'nccl-slurm' (default), 'nccl-openmpi', 'nccl-file', 'mpi', or 'dummy' | `nccl-slurm` |
 | `DGXNGPU`          | Number of accelerators per node          | `4`                    |
 | `MAX_THREADS`      | Number of data loading threads per node  | `4`                    |
-| `LOCAL_BATCH_SIZE` | Per-accelerator batch size               | Depends on number of GPUs used (`DGXNGPU`\*`Number of nodes`\*`LOCAL_BATCH_SIZE` must equal `128`). |
+| `LOCAL_BATCH_SIZE` | Per-accelerator batch size               | Depends on number of GPUs used (`DGXNGPU`\*`Number of nodes`\*`LOCAL_BATCH_SIZE` must equal `256`). |
 | `ADDITIONAL_ARGS`  | Additional DeepCAM arguments. Arguments other than the defaults cannot be added, but they can be removed as desired. | `--disable_tuning --enable_graph --disable_comm_overlap` |
 
 
@@ -132,12 +135,6 @@ The following environment variables set in [`config_scenario2.sh`](./config_scen
 | :--                      | :--                                                                 | :--                      |
 | `LOGGING_FREQUENCY`      | Whether to gather logs per-step (`1`) or per-epoch (`0`)            | `0`                      |
 | `MAX_EPOCHS`             | Number of epochs at which training ends, regardless of convergence. | `50`                     | 
-| `START_LR`               | Starting learning rate                                              | `0.001`                  |
-| `LR_SCHEDULE_TYPE`       | Learning rate scheduler type                                        | `multistep`              |
-| `LR_MILESTONES`          | Training milestone at which to modify LR (for multistep scheduler)  | `8192`                   |
-| `LR_WARMUP_STEPS`        | Number of LR warmup steps                                           | `0`                      |
-| `OPTIMIZER`              | Learning rate optimizer                                             | `MixedPrecisionLAMB`     |
-| `WEIGHT_DECAY`           | Strength of L2 regularization                                       | `0.01`                   |
 
 ### Ported submissions
 
@@ -153,11 +150,14 @@ The following environment variables set in [`config_scenario1.sh`](./config_scen
 
 | Variable           | Description                              | Default Kestrel value  |
 | :--                | :--                                      | :--                    |
-| `STAGE_DIR_PREFIX` | Path to data staging directory           | Stages input data to this directory (e.g., one on a faster filesystem or local node SSD). If this variable is not set, then data staging does not occur (default). |
-| `WIREUP_METHOD`    | Method for distributed process communication | Options are 'nccl-slurm' (default), 'nccl-openmpi', 'nccl-file', 'mpi', or 'dummy' |
+| `STAGE_DIR_PREFIX` | Stages input training data to this directory (e.g., one on a faster filesystem or local node NVMe). If this variable is not set, then data staging does not occur (default). It is **strongly** recommended that this variable is set. | `/tmp/scratch/$SLURM_JOB_ID` (local NVMe) |
+| `USE_MMAP`         | Whether to enable (`1`) or disable (`0`) the use of `mmap` to map `.npy` files into virtual memory during training. Optimal when staging training data to DRAM via `STAGE_DIR_PREFIX`. | `0` |
+| `USE_ODIRECT`      | Whether to enable (`1`) or disable (`0`) the use of `O_DIRECT` to bypass the kernel page cache when reading `.npy` files into virtual memory during training. Optimal when staging training data to node-local NVMe drives via `STAGE_DIR_PREFIX`. | `0` |
+| `WIREUP_METHOD`    | Method for distributed process communication. Options are 'nccl-slurm' (default), 'nccl-openmpi', 'nccl-file', 'mpi', or 'dummy' | `nccl-slurm` |
 | `DGXNGPU`          | Number of accelerators per node          | `4`                    |
 | `MAX_THREADS`      | Number of data loading threads per node  | `4`                    |
 | `LOCAL_BATCH_SIZE` | Per-accelerator batch size               | `16`                   |
+| `ADDITIONAL_ARGS`  | Additional DeepCAM arguments. Arguments other than the defaults cannot be added, but they can be removed as desired. | `--disable_tuning --enable_graph --disable_comm_overlap` |
 
 The following environment variables set in [`config_scenario1.sh`](./config_scenario1.sh) **must be set** for *optimized* **Scenario 1** submissions:
 
@@ -172,22 +172,24 @@ The following environment variables set in [`config_scenario1.sh`](./config_scen
 
 ### Common training variables
 
-For transparency, we report the following variables that control the training process here. These variables **cannot** be modified as part of any valid submission, and can be found near the top of [config_common.sh](./config_common.sh).
+For transparency, we report the following hyperparameters that control the training process here. These variables **cannot** be modified as part of any valid submission, and can be found near the top of [config_common.sh](./config_common.sh).
 
 | Variable                 | Description                                                         | Required value           |
 | :--                      | :--                                                                 | :--                      |
-| `START_LR`               | Starting learning rate                                              | `0.001`                  |
+| `START_LR`               | Starting learning rate                                              | `0.002`                  |
 | `LR_SCHEDULE_TYPE`       | Learning rate scheduler type                                        | `multistep`              |
-| `LR_MILESTONES`          | Training milestone at which to modify LR (for multistep scheduler)  | `8192`                   |
+| `LR_MILESTONES`          | Training milestone at which to modify LR (for multistep scheduler)  | `4096`                   |
 | `LR_WARMUP_STEPS`        | Number of LR warmup steps                                           | `0`                      |
 | `OPTIMIZER`              | Learning rate optimizer                                             | `MixedPrecisionLAMB`     |
 | `WEIGHT_DECAY`           | Strength of L2 regularization                                       | `0.01`                   |
 
-### General performance recommendations
+### General benchmark recommendations
 
 - **Pre-stage training data**: Although it is not required, offerors may set `STAGE_DIR_PREFIX` to a filesystem location that does not introduce network contention for I/O operations (such as local NVMes) for both *as-is/ported* and *optimized* submissions. When compared to reading training data from a shared filesystem, this may result in performance improvements without modifying any other part of the workflow.
+    - **Modify data loader behavior**: Two shell variables (`USE_MMAP` and `USE_ODIRECT`) control how the DeepCAM data loader interacts with the filesystem used to host the training data. If `STAGE_DIR_PREFIX` is set to a location representing DRAM, it is recommended to set `export USE_MMAP=1`. Alternatively, if `STAGE_DIR_PREFIX` is set to use block devices such as NVMe, `export USE_ODIRECT=1` is instead suggested. If a shared filesystem (e.g., Lustre) hosts the training data, both of these variables should be set to `0` in most cases for best performance. 
 - **Port alternative data loaders**: For *ported* submissions that are unable to use CUDA, offerors are encouraged to modify and/or add to the training code (e.g., [here](./deepcam-mlcommons-hpcv3/src/deepCam/data)) to enable the use of accelerator-specific data loader libraries.
 - **Tune "additional DeepCAM arguments"**: The `ADDITIONAL_ARGS` variable (found in the scenario-specific config files) sets `--disable_tuning --enable_graph --disable_comm_overlap` by default. Although more variables cannot be added to this list, these may be removed as desired for all submission types.
+- **Avoid tiny local batches**: It can be difficult to reliably converge the model to 82% accuracy as part of Scenario 2 when `LOCAL_BATCH_SIZE=1`. When possible, the smallest `LOCAL_BATCH_SIZE` should equal `2`. 
 
 ## Benchmark test results to report and files to return
 
@@ -195,11 +197,11 @@ We request the raw runtime logs for each training run in Scenario 1 and Scenario
 
 ### Convenience wrapper script to generate output tables
 
-Please follow the README in the `log-parser` folder for instructions on how to validate a given benchmark run and produce an output table described below (in CSV format).
+Please follow the [README.md in the `log-parser` folder](./log-parser/README.md) for instructions on how to validate a given benchmark run and produce an output table described below (in CSV format).
 
 ### Reference result output tables
 
-We provide reference data from running DeepCAM on Kestrel for each Training Scenario. For transparency, we report two sets of results at each job size, one that pre-stages training data to local NVMe (`Data staged = True`) and a set that does not (`Data staged = False`). It is **not** required for benchmark submissions to include both sets of data.
+We provide reference data from running DeepCAM on Kestrel for each Training Scenario. For transparency, we report two sets of results at each job size for Scenario 1: one that pre-stages training data to local NVMe (`Data staged = True`) and a set that does not (`Data staged = False`). It is **not** required for benchmark submissions to include both sets of data.
 
 #### Scenario 1 submissions
 
@@ -227,12 +229,6 @@ For each run following Scenario 1 rules, we request the following information in
 | reference | as-is | Scenario 1 | 8  | 4 | 32 | 16 | True  | 0.590 |
 | reference | as-is | Scenario 1 | 8  | 4 | 32 | 16 | True  | 0.657 |
 | reference | as-is | Scenario 1 | 8  | 4 | 32 | 16 | True  | 0.581 |
-| reference | as-is | Scenario 1 | 16 | 4 | 64 | 16 | False | 1.973 |
-| reference | as-is | Scenario 1 | 16 | 4 | 64 | 16 | False | 1.969 |
-| reference | as-is | Scenario 1 | 16 | 4 | 64 | 16 | False | 1.912 |
-| reference | as-is | Scenario 1 | 16 | 4 | 64 | 16 | True  | 0.557 |
-| reference | as-is | Scenario 1 | 16 | 4 | 64 | 16 | True  | 0.532 |
-| reference | as-is | Scenario 1 | 16 | 4 | 64 | 16 | True  | 0.593 |
 | test      | as-is | Scenario 1 | *N*|*X*| -- | 16 | *<True/False>* | *T* |
 | test      | as-is | Scenario 1 | 4*N*|*X*| -- | 16 | *<True/False>* | *T* |
 | test      | as-is | Scenario 1 | 8*N*|*X*| -- | 16 | *<True/False>* | *T* |
@@ -246,27 +242,14 @@ For each run following Scenario 2 rules, we request the following information us
 
 | System | Run Type | Test | Nodes used | Accelerators per node | Total Accelerators | Local Batch Size | Data staged | LR Scheduler | Start LR | Optimizer | Total Time Required* (seconds) | Target Accuracy Reached | Epochs Required* |
 |:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| reference | as-is | Scenario 2 | 4   | 4 | 16 | 8 | False | multistep | 0.001 | LAMB | 4564.229 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 4   | 4 | 16 | 8 | False | multistep | 0.001 | LAMB | 8042.243 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 4   | 4 | 16 | 8 | False | multistep | 0.001 | LAMB | 4843.236 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 4   | 4 | 16 | 8 | True | multistep | 0.001 | LAMB | 3143.765 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 4   | 4 | 16 | 8 | True | multistep | 0.001 | LAMB | 3092.863 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 4   | 4 | 16 | 8 | True | multistep | 0.001 | LAMB | 3057.994 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 8   | 4 | 32 | 4 | False | multistep | 0.001 | LAMB | 2324.067 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 8   | 4 | 32 | 4 | False | multistep | 0.001 | LAMB | 2635.339 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 8   | 4 | 32 | 4 | False | multistep | 0.001 | LAMB | 2683.529 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 8   | 4 | 32 | 4 | True | multistep | 0.001 | LAMB | 1469.122 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 8   | 4 | 32 | 4 | True | multistep | 0.001 | LAMB | 1477.042 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 8   | 4 | 32 | 4 | True | multistep | 0.001 | LAMB | 1451.949 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 16  | 4 | 64 | 2 | False | multistep | 0.001 | LAMB | 1276.208 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 16  | 4 | 64 | 2 | False | multistep | 0.001 | LAMB | 1442.712 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 16  | 4 | 64 | 2 | False | multistep | 0.001 | LAMB | 1367.085 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 16  | 4 | 64 | 2 | True | multistep | 0.001 | LAMB | 722.822 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 16  | 4 | 64 | 2 | True | multistep | 0.001 | LAMB | 712.139 | 0.82 | 9 |
-| reference | as-is | Scenario 2 | 16  | 4 | 64 | 2 | True | multistep | 0.001 | LAMB | 741.098 | 0.82 | 9 |
-| test      | as-is | Scenario 2 | *M* | *X*| *X\*M* | *Y* | *<True/False>* | multistep | 0.001 | LAMB | *T* | 0.82 | *E* |
-| test      | as-is | Scenario 2 | 2*M* | *X*| *X\*M* | *Y* | *<True/False>* | multistep | 0.001 | LAMB | *T* | 0.82 | *E* |
-| test      | as-is | Scenario 2 | 4*M* | *X*| *X\*M* | *Y* | *<True/False>* | multistep | 0.001 | LAMB | *T* | 0.82 | *E* |
+| reference | as-is | Scenario 2 | 8   | 4 | 32 | 8 | True | multistep | 0.002 | LAMB | 1555.464 | 0.82 | 9 |
+| reference | as-is | Scenario 2 | 8   | 4 | 32 | 8 | True | multistep | 0.002 | LAMB | 1371.377 | 0.82 | 9 |
+| reference | as-is | Scenario 2 | 8   | 4 | 32 | 8 | True | multistep | 0.002 | LAMB | 1366.647 | 0.82 | 9 |
+| reference | as-is | Scenario 2 | 16  | 4 | 64 | 4 | True | multistep | 0.002 | LAMB | 557.699 | 0.82 | 9 |
+| reference | as-is | Scenario 2 | 16  | 4 | 64 | 4 | True | multistep | 0.002 | LAMB | 555.109 | 0.82 | 9 |
+| reference | as-is | Scenario 2 | 16  | 4 | 64 | 4 | True | multistep | 0.002 | LAMB | 551.109 | 0.82 | 9 |
+| test      | as-is | Scenario 2 | *M* | *X*| *X\*M* | *Y* | *<True/False>* | multistep | 0.002 | LAMB | *T* | 0.82 | *E* |
+| test      | as-is | Scenario 2 | 2*M* | *X*| *X\*M* | *Y* | *<True/False>* | multistep | 0.002 | LAMB | *T* | 0.82 | *E* |
 
 \* Time or epochs required to reach 82% evaluation accuracy target. The "Total Time Required" does not include model initialization or the time spent pre-staging any data before training.
 

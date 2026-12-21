@@ -22,14 +22,23 @@ export DGXNNODES=$SLURM_NNODES # can change if not using a Slurm scheduler
 ####### End of Variables that CAN be modified #######
 # +++++++++++++++++++++++++++++++++++++++++++++++++ #
 
-export START_LR=${START_LR:-0.001} # Starting learning rate. Roughly 10X lower than target end LR.
+# Dataloader options
+if [ "${ENABLE_MMAP}" == "1" ]; then
+    export ADDITIONAL_ARGS="${ADDITIONAL_ARGS} --enable_mmap"
+fi
+if [ "${ENABLE_ODIRECT}" == "1" ]; then
+    export ADDITIONAL_ARGS="${ADDITIONAL_ARGS} --enable_odirect"
+fi
+
+# Training hyperparameters
+export START_LR=${START_LR:-0.002} # Starting learning rate. Roughly 10X lower than target end LR.
 export LR_SCHEDULE_TYPE=${LR_SCHEDULE_TYPE:-"multistep"} # Learning rate scheduler type
 export LR_WARMUP_STEPS=${LR_WARMUP_STEPS:-0} # Not necessary to set for 'Scenario 1'
 export OPTIMIZER=${OPTIMIZER:-"MixedPrecisionLAMB"} # Learning rate optimizer
 export WEIGHT_DECAY=${WEIGHT_DECAY:-0.01} # L2 regularization factor
 # These variables are only required if LR_SCHEDULE_TYPE="multistep":
 if [[ $LR_SCHEDULE_TYPE == 'multistep' ]]; then
-    export LR_MILESTONES=${LR_MILESTONES:-8192} # Default for global batch size 128
+    export LR_MILESTONES=${LR_MILESTONES:-4096} # Default for global batch size 256
     export LR_DECAY_RATE="0.1"
 fi
 export LOCAL_VALIDATION_BATCH_SIZE=${LOCAL_VALIDATION_BATCH_SIZE:-$LOCAL_BATCH_SIZE} # Per-accelerator evaluation batch size (same as training size)
