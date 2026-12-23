@@ -176,7 +176,7 @@ def main():
             y="Median Out-of-Place Bus Bandwidth (GB/s)",
             color="Plot Group",
             markers=True,
-            title=args.title or f"Median NCCL Out‑of‑Place Bus BW – {os.path.basename(args.folder)}",
+            title=args.title or f"Median NCCL Out‑of‑Place Bus BW",
             labels={"Plot Group": "Configuration"},
         )
         try:
