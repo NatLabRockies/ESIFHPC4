@@ -1,8 +1,8 @@
-# AI-ML: GPU-GPU Collective Test
+# GPU-GPU Collective Communication Library (CCL) Test
 
 ## Purpose and Description
 
-This benchmark is intended to stress *GPU-GPU* (or more generally, *accelerator-accelerator*) network communication relevant to AI training through the use of an appropriate collective communication library (CCL). The exact implementation of this benchmark depends on the target's hardware architecture. For example, because Kestrel (our current flagship system) hosts NVIDIA H100 GPUs, our AllReduce tests utilize [NCCL](https://developer.nvidia.com/nccl). Running AllReduce utilizing any equivalent, readily available, and actively maintained CCL is satisfactory for this benchmark (e.g., NCCL, RCCL, or OneCCL). For guidelines on specific benchmark test implementations, please see [How to Run](#how-to-run).
+This benchmark is intended to stress *GPU-GPU* (or more generally, *accelerator-accelerator*) network communication relevant to training machine learning models through the use of an appropriate collective communication library (CCL). The exact implementation of this benchmark depends on the target's hardware architecture. For example, because Kestrel (our current flagship system) hosts NVIDIA H100 GPUs, our AllReduce tests utilize [NCCL](https://developer.nvidia.com/nccl). Running AllReduce utilizing any equivalent, readily available, and actively maintained CCL is satisfactory for this benchmark (e.g., NCCL, RCCL, or OneCCL). For guidelines on specific benchmark test implementations, please see [How to Run](#how-to-run).
 
 ## Licensing Requirements
 
@@ -57,7 +57,7 @@ In total, four tests (each consisting of 5 replicates) are required for this ben
 
 **Optimized Submissions**
 
-*Optimized* submissions should run a CCL AllReduce on 1, 2, 15% of nodes proposed by the offeror, and the minimal number *N* nodes required to achieve maximum out-of-place bus bandwidth across the system at the largest message size requested for the benchmark (4294967296). For this submission type, it is required to fix 1 rank per accelerator, though submitters are welcome to freely choose *N* CPU cores per rank.
+*Optimized* submissions should run a CCL AllReduce on 1, 2, 15% of nodes proposed by the offeror, and the minimal number *N* nodes required to achieve maximum out-of-place bus bandwidth across the system at the largest message size requested for the benchmark (4294967296). For this submission type, it is required to fix 1 rank per accelerator, though submitters are welcome to freely choose *n* CPU cores per rank.
 
 | Test          | Nodes Used  | Ranks Used        | CPU Cores per Rank | RDMA invoked | Number of Replicate Runs |
 | :--           |:--          |:--                | :--                | :--          | :--                      |
@@ -69,7 +69,7 @@ In total, four tests (each consisting of 5 replicates) are required for this ben
 
 - \*For optimized submissions only, the offeror is allowed to freely choose the number of CPU cores per rank.
 - \*\*15% of nodes proposed by offeror.
-- \*\*\**N* refers to the number of nodes that achieves maximum out-of-place bus bandwidth across the system at the maximum message size (4294967296). On Kestrel, *N*=4.
+- \*\*\**N* refers to the number of nodes that achieves maximum out-of-place bus bandwidth at the maximum message size (4294967296). On Kestrel, *N*=4.
 
 ### Run Rules
 

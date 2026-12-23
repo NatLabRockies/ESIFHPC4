@@ -25,7 +25,7 @@ Important Notes:
 **"Class A" Applications:**
 
 - [VASP](https://github.com/NREL/ESIFHPC4/tree/main/VASP)
-- [MLPerf-DeepCAM](https://github.com/NREL/ESIFHPC4/tree/main/AI-ML/app-level-benchmark)
+- [MLPerf-DeepCAM](https://github.com/NatLabRockies/ESIFHPC4/tree/main/DeepCAM)
 - [LAMMPS](https://github.com/NREL/ESIFHPC4/tree/main/LAMMPS)
 
 
@@ -43,7 +43,7 @@ Important Notes:
 - [Stream](https://github.com/NREL/ESIFHPC4/tree/main/stream)
 - [IOR](https://github.com/NREL/ESIFHPC4/tree/main/IOR)
 - [mdtest](https://github.com/NREL/ESIFHPC4/tree/main/mdtest)
-- [GPU-GPU collective](https://github.com/NREL/ESIFHPC4/tree/main/AI-ML/microbenchmark)
+- [GPU-GPU collective](https://github.com/NatLabRockies/ESIFHPC4/tree/main/CCL)
 - FIO*
 
 \* benchmark still in early development; not yet in repo.

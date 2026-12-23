@@ -19,7 +19,7 @@ Optional arguments:
     --script SCRIPT     Path to the corresponding submission script.  If omitted,
                         the script will look for ``rfm_job.sh`` in the same
                         directory as ``log_file``.
-    --run-type TYPE     Run type description for the CSV output (default: ``Baseline``).
+    --run-type TYPE     Run type description for the CSV output (default: ``as-is``).
     --system NAME       System name for the CSV output (default: ``unknown``).
     --rdma-used                 Include a "RDMA invoked" column derived from the script.
     --rdma-variable VAR        Name of the environment variable in the script that holds the RDMA flag (default: NCCL_NET_GDR_LEVEL).
@@ -229,7 +229,7 @@ def main():
         default=None,
         help="Path to the associated submission script (default: look for rfm_job.sh in the same directory).",
     )
-    parser.add_argument("--run-type", type=str, default="Baseline", help="Run type for CSV export.")
+    parser.add_argument("--run-type", type=str, default="as-is", help="Run type for CSV export.")
     parser.add_argument("--system", type=str, default="unknown", help="System name for CSV export.")
     parser.add_argument(
         "--devices-per-node",
